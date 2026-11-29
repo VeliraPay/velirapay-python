@@ -2,7 +2,7 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 0.2.11 - 2026-11-29
 
 - Billing details: a customer's business name, tax or VAT number and billing address. `charge.customer`, in the API's answers and in every webhook's `data.charge.customer`, gains `business_name`, `tax_id` and `address`: `address` is an `Address` (the class `account.business.address` uses, with `line1`, `line2`, `city`, `postal_code`, `state` and `country`) or `None` when none was given, `country` is an ISO 3166 two-letter code in capitals, `state` a code such as `"TX"` where the country's list knows it, and a European VAT number comes back in capitals with no separators and its country prefix, such as `"DE123456789"`. The `customer` parameter of `charges.create()` takes `business_name`, `tax_id` and `address` (an `AddressParams`, where `country` is required whenever another part is given).
 - `payment_links.create()` and `update()` take `collect_billing_details`, and `link.collect_billing_details` reads it: the link's checkout then asks the customer for their billing details.
