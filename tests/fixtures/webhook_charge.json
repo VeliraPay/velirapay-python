@@ -39,6 +39,16 @@
             "customer": {
                 "email": "ada@example.com",
                 "name": null,
+                "business_name": "Analytical Engines Ltd",
+                "tax_id": "DE123456789",
+                "address": {
+                    "line1": "1 Infinite Loop",
+                    "line2": null,
+                    "city": "Austin",
+                    "postal_code": "78701",
+                    "state": "TX",
+                    "country": "US"
+                },
                 "ip_address": "203.0.113.7",
                 "ip_country": "DE",
                 "ip_asn": 24940,

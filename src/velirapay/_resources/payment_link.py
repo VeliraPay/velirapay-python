@@ -136,6 +136,11 @@ class PaymentLink(ApiResource):
         return boolean(self._attributes, "require_email")
 
     @property
+    def collect_billing_details(self) -> bool:
+        """Whether the checkout asks the customer for their billing details: a business name, a tax or VAT number and a billing address."""
+        return boolean(self._attributes, "collect_billing_details")
+
+    @property
     def custom_fields(self) -> list[CheckoutQuestion]:
         """The questions the checkout asks."""
         return [

@@ -61,6 +61,12 @@ class WebhookTest(unittest.TestCase):
         self.assertEqual(24940, charge.customer.ip_asn)
         self.assertEqual("Hetzner Online GmbH", charge.customer.ip_network)
         self.assertEqual("ada@example.com", charge.customer.email)
+        self.assertEqual("Analytical Engines Ltd", charge.customer.business_name)
+        self.assertEqual("DE123456789", charge.customer.tax_id)
+        address = charge.customer.address
+        assert address is not None
+        self.assertEqual("Austin", address.city)
+        self.assertEqual("US", address.country)
         self.assertEqual({}, charge.customer.metadata)
         self.assertEqual([CustomFieldAnswer(label="Country", value="GB", type="country")], charge.custom_fields)
         self.assertEqual({"order_id": "1042"}, charge.metadata)
@@ -235,6 +241,12 @@ class WebhookTest(unittest.TestCase):
         self.assertEqual("w7c2h5j9d3kx", invoice.id)
         self.assertTrue(invoice.is_paid())
         self.assertEqual("Grace Hopper", invoice.customer_name)
+        self.assertEqual("Hopper Computing", invoice.customer_business_name)
+        self.assertEqual("DE123456789", invoice.customer_tax_id)
+        address = invoice.customer_address
+        assert address is not None
+        self.assertEqual("TX", address.state)
+        self.assertTrue(invoice.collect_billing_details)
         self.assertIs(False, invoice.overdue)
         self.assertEqual("https://velirapay.com/i/w7c2h5j9d3kx/document", invoice.document_url)
         self.assertEqual("https://example.com/orders/1042", invoice.success_url)

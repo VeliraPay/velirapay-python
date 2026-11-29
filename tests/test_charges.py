@@ -150,6 +150,16 @@ class ChargeTest(unittest.TestCase):
         self.assertEqual("Ada Lovelace", charge.customer_name)
         self.assertEqual("ada@example.com", charge.customer.email)
         self.assertEqual("Ada Lovelace", charge.customer.name)
+        self.assertEqual("Analytical Engines Ltd", charge.customer.business_name)
+        self.assertEqual("DE123456789", charge.customer.tax_id)
+        address = charge.customer.address
+        assert address is not None
+        self.assertEqual("1 Infinite Loop", address.line1)
+        self.assertIsNone(address.line2)
+        self.assertEqual("Austin", address.city)
+        self.assertEqual("78701", address.postal_code)
+        self.assertEqual("TX", address.state)
+        self.assertEqual("US", address.country)
         self.assertEqual("203.0.113.7", charge.customer.ip_address)
         self.assertEqual("GB", charge.customer.ip_country)
         self.assertEqual(2856, charge.customer.ip_asn)
@@ -290,6 +300,39 @@ class ChargeTest(unittest.TestCase):
 
         self.assertEqual(customer, body(self.http.last_request())["customer"])
 
+    def test_the_customers_billing_details_are_sent_with_a_new_charge(self) -> None:
+        self.http.json({"data": fixture("charge")}, 201)
+        customer = {
+            "email": "ada@example.com",
+            "business_name": "Analytical Engines Ltd",
+            "tax_id": "DE123456789",
+            "address": {
+                "line1": "1 Infinite Loop",
+                "city": "Austin",
+                "postal_code": "78701",
+                "state": "TX",
+                "country": "US",
+            },
+        }
+
+        client(self.http).charges.create(
+            {"asset": "BTC", "amount": "150.00", "currency": "EUR", "customer": copy.deepcopy(customer)}  # type: ignore[typeddict-item]
+        )
+
+        self.assertEqual(customer, body(self.http.last_request())["customer"])
+
+    def test_a_customer_given_without_billing_details_reads_them_as_none(self) -> None:
+        attributes = fixture("charge")
+        for key in ("business_name", "tax_id"):
+            attributes["customer"][key] = None
+        attributes["customer"]["address"] = None
+
+        customer = Charge(attributes).customer
+
+        self.assertIsNone(customer.business_name)
+        self.assertIsNone(customer.tax_id)
+        self.assertIsNone(customer.address)
+
     def test_a_coupon_is_applied_to_a_new_charge(self) -> None:
         self.http.json(
             {"data": {**fixture("charge"), "fiat_amount": "135.00", "coupon": "SPRING10", "discount_amount": "15.00"}},
@@ -342,6 +385,9 @@ class ChargeTest(unittest.TestCase):
         self.assertEqual("ada@example.com", charge.customer.email)
         self.assertEqual("Ada Lovelace", charge.customer.name)
         self.assertIsNone(charge.customer.ip_address)
+        self.assertIsNone(charge.customer.business_name)
+        self.assertIsNone(charge.customer.tax_id)
+        self.assertIsNone(charge.customer.address)
         self.assertEqual({}, charge.customer.metadata)
 
     def test_a_customer_sent_without_the_ip_country_and_network_reads_them_as_none(self) -> None:

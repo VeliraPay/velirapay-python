@@ -6,7 +6,18 @@ from dataclasses import dataclass
 from datetime import date, datetime
 
 from .._enums import InvoiceStatus
-from ._base import ApiResource, calendar_day, nullable_bool, nullable_string, records, string, timestamp
+from ._base import (
+    ApiResource,
+    boolean,
+    calendar_day,
+    nullable_bool,
+    nullable_string,
+    record,
+    records,
+    string,
+    timestamp,
+)
+from .account import Address
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,6 +74,28 @@ class Invoice(ApiResource):
     def customer_email(self) -> str | None:
         """Where the invoice and the receipt are emailed, or None when it gives only a name, and then cannot be sent."""
         return nullable_string(self._attributes, "customer_email")
+
+    @property
+    def customer_business_name(self) -> str | None:
+        """The customer's business name, or None when none was given."""
+        return nullable_string(self._attributes, "customer_business_name")
+
+    @property
+    def customer_tax_id(self) -> str | None:
+        """The customer's tax or VAT number, or None when none was given; a European VAT number is in capitals with no separators and its country prefix, such as "DE123456789"."""
+        return nullable_string(self._attributes, "customer_tax_id")
+
+    @property
+    def customer_address(self) -> Address | None:
+        """The customer's billing address, or None when none was given."""
+        address = record(self._attributes, "customer_address")
+
+        return Address(address) if address is not None else None
+
+    @property
+    def collect_billing_details(self) -> bool:
+        """Whether the invoice's page asks the customer for their billing details."""
+        return boolean(self._attributes, "collect_billing_details")
 
     @property
     def memo(self) -> str | None:

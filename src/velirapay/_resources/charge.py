@@ -20,6 +20,7 @@ from ._base import (
     string,
     timestamp,
 )
+from .account import Address
 
 
 @dataclass(frozen=True, slots=True)
@@ -348,6 +349,23 @@ class Customer(ApiResource):
     def name(self) -> str | None:
         """The customer's name."""
         return nullable_string(self._attributes, "name")
+
+    @property
+    def business_name(self) -> str | None:
+        """The customer's business name, when they gave one."""
+        return nullable_string(self._attributes, "business_name")
+
+    @property
+    def tax_id(self) -> str | None:
+        """The customer's tax or VAT number, when they gave one; a European VAT number comes back in capitals with no separators and its country prefix, such as "DE123456789"."""
+        return nullable_string(self._attributes, "tax_id")
+
+    @property
+    def address(self) -> Address | None:
+        """The customer's billing address, or None when none was given."""
+        address = record(self._attributes, "address")
+
+        return Address(address) if address is not None else None
 
     @property
     def ip_address(self) -> str | None:

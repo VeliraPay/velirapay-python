@@ -223,6 +223,8 @@ charge.customer.metadata    # {"orders": 7}
 
 Every field is optional, and any other key is refused with a `ValidationError`. The older `customer_email` parameter still works.
 
+To keep a customer's billing details, pass `business_name`, `tax_id` and an `address` with any of `line1`, `line2`, `city`, `postal_code`, `state` and `country`; `country`, an ISO 3166 two-letter code, is required whenever another part of the address is given. They come back as `charge.customer.business_name`, `charge.customer.tax_id` and `charge.customer.address` (`None` when none was given, otherwise an `Address` whose parts are `None` when left out). A European VAT number comes back in capitals with no separators and its country prefix, such as `"DE123456789"`, and `state` is a code such as `"TX"` where the country's list knows it. A payment link takes `"collect_billing_details": True` to ask the customer for them at checkout, and an invoice takes `customer_business_name`, `customer_tax_id`, `customer_address` and `collect_billing_details`, read back as `invoice.customer_business_name`, `customer_tax_id`, `customer_address` and `collect_billing_details`.
+
 The customer also comes back with what VeliraPay works out from the IP address, which you cannot send: `ip_country`, the country the hosted checkout placed it in, as an ISO 3166 two-letter code or `"T1"` for Tor (`None` for a charge created through the API), and `ip_asn` and `ip_network`, the number of the network it belongs to and who runs it, such as `24940` and `"Hetzner Online GmbH"`. A customer on a hosting company's network is often a bot or someone hiding behind a server, and a country that differs from the one they gave is worth a second look.
 
 ### Short and late payments

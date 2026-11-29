@@ -162,6 +162,7 @@ class PaymentLinkTest(unittest.TestCase):
         )
         self.assertEqual("Thank you!", link.success_message)
         self.assertIsNone(link.expires_at)
+        self.assertTrue(link.collect_billing_details)
         self.assertEqual(100, link.max_payments)
         self.assertTrue(link.accepting_payments)
         self.assertEqual(12, link.views_count)
@@ -178,6 +179,32 @@ class PaymentLinkTest(unittest.TestCase):
         self.assertEqual("/v1/payment-links/p4n8r2t6y1ua", path_of(request))
         self.assertEqual({"title": "Coffee", "accepted_assets": None}, body(request))
         self.assertEqual("Coffee", link.title)
+
+    def test_a_payment_link_asks_for_billing_details_when_told_to(self) -> None:
+        self.http.json({"data": fixture("payment_link")}, 201)
+        self.http.json({"data": fixture("payment_link")})
+
+        links = client(self.http).payment_links
+        link = links.create(
+            {
+                "title": "Pro plan",
+                "pricing_type": PricingType.FIXED,
+                "currency": "USD",
+                "amount": "10.00",
+                "collect_billing_details": True,
+            }
+        )
+        self.assertIs(True, body(self.http.last_request())["collect_billing_details"])
+        self.assertTrue(link.collect_billing_details)
+
+        links.update("p4n8r2t6y1ua", {"collect_billing_details": False})
+        self.assertEqual({"collect_billing_details": False}, body(self.http.last_request()))
+
+    def test_a_payment_link_saved_before_billing_details_reads_them_as_off(self) -> None:
+        attributes = fixture("payment_link")
+        del attributes["collect_billing_details"]
+
+        self.assertFalse(PaymentLink(attributes).collect_billing_details)
 
     def test_a_payment_link_is_archived_and_restored(self) -> None:
         self.http.json({"data": {**fixture("payment_link"), "status": "archived"}}).json(

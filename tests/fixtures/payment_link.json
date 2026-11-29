@@ -19,6 +19,7 @@
     "cancel_url": null,
     "collect_name": true,
     "require_email": false,
+    "collect_billing_details": true,
     "custom_fields": [
         {
             "label": "Message",

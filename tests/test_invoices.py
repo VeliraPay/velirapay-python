@@ -210,6 +210,46 @@ class InvoiceTest(unittest.TestCase):
                 self.assertIsNone(invoice.tax)
                 self.assertEqual([None, None], [item.tax_rate for item in invoice.items])
 
+    def test_an_invoice_is_created_with_billing_details(self) -> None:
+        self.http.json({"data": fixture("invoice")}, 201)
+        details = {
+            "customer_name": "Grace Hopper",
+            "customer_business_name": "Hopper Computing",
+            "customer_tax_id": "DE123456789",
+            "customer_address": {
+                "line1": "1 Infinite Loop",
+                "city": "Austin",
+                "postal_code": "78701",
+                "state": "TX",
+                "country": "US",
+            },
+            "collect_billing_details": True,
+        }
+
+        invoice = client(self.http).invoices.create({"currency": "USD", "amount": "99.99", **details})  # type: ignore[typeddict-item]
+
+        self.assertEqual({"currency": "USD", "amount": "99.99", **details}, body(self.http.last_request()))
+        self.assertEqual("Hopper Computing", invoice.customer_business_name)
+        self.assertEqual("DE123456789", invoice.customer_tax_id)
+        address = invoice.customer_address
+        assert address is not None
+        self.assertEqual("1 Infinite Loop", address.line1)
+        self.assertEqual("78701", address.postal_code)
+        self.assertEqual("US", address.country)
+        self.assertTrue(invoice.collect_billing_details)
+
+    def test_an_invoice_without_billing_details_reads_them_as_none_and_off(self) -> None:
+        attributes = fixture("invoice")
+        for key in ("customer_business_name", "customer_tax_id", "customer_address", "collect_billing_details"):
+            del attributes[key]
+
+        invoice = Invoice(attributes)
+
+        self.assertIsNone(invoice.customer_business_name)
+        self.assertIsNone(invoice.customer_tax_id)
+        self.assertIsNone(invoice.customer_address)
+        self.assertFalse(invoice.collect_billing_details)
+
     def test_an_invoice_is_read_into_typed_attributes(self) -> None:
         self.http.json({"data": fixture("invoice")})
 

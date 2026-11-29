@@ -59,6 +59,11 @@ class CustomerParams(TypedDict, total=False):
 
     email: str | None
     name: str | None
+    business_name: str | None
+    tax_id: str | None
+    """A tax or VAT number; a European VAT number is kept in capitals with no separators, such as "DE123456789"."""
+    address: AddressParams | None
+    """The customer's billing address; country is required whenever another key is given."""
     ip_address: str | None
     user_agent: str | None
     reference: str | None
@@ -162,6 +167,10 @@ class InvoiceCreateParams(TypedDict, total=False):
 
     customer_name: str | None
     customer_email: str | None
+    customer_business_name: str | None
+    customer_tax_id: str | None
+    customer_address: AddressParams | None
+    collect_billing_details: bool
     currency: Required[Currency | str]
     amount: Amount
     items: Sequence[InvoiceItemParams]
@@ -215,6 +224,7 @@ class _PaymentLinkOptions(TypedDict, total=False):
     cancel_url: str | None
     collect_name: bool
     require_email: bool
+    collect_billing_details: bool
     success_message: str | None
     custom_fields: Sequence[CheckoutQuestionParams]
     expires_at: Moment | None

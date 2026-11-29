@@ -6,6 +6,17 @@
     "overdue": false,
     "customer_name": "Grace Hopper",
     "customer_email": "grace@example.com",
+    "customer_business_name": "Hopper Computing",
+    "customer_tax_id": "DE123456789",
+    "customer_address": {
+        "line1": "1 Infinite Loop",
+        "line2": null,
+        "city": "Austin",
+        "postal_code": "78701",
+        "state": "TX",
+        "country": "US"
+    },
+    "collect_billing_details": true,
     "memo": "Thanks for your business.",
     "amount": "1250.00",
     "currency": "USD",
