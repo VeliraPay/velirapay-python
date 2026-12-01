@@ -1,0 +1,31 @@
+{
+    "id": "refund000001",
+    "object": "refund_request",
+    "charge": "charge000001",
+    "status": "refunded",
+    "amount": "0.0004",
+    "reason": "Second seat returned",
+    "address": "bc1qm34lsc65zpw79lxes69zkqmk6ee3ewf0j77s3h",
+    "address_given_by": "merchant",
+    "address_url": null,
+    "link_expires_at": "2026-11-20T12:00:00.000000Z",
+    "emailed_at": "2026-11-20T12:00:00.000000Z",
+    "txid": "9a5f1e3c7b2d4e6f8a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f",
+    "detected_txid": null,
+    "detected_amount": null,
+    "confirmations": null,
+    "refund": {
+        "amount": "0.0004",
+        "txid": "9a5f1e3c7b2d4e6f8a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f",
+        "reason": "Second seat returned",
+        "explorer_url": "https://mempool.space/tx/9a5f1e3c7b2d4e6f8a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f",
+        "created_at": "2026-11-20T12:00:00.000000Z",
+        "number": "CN-0002",
+        "fiat_amount": "24.00",
+        "credit_note_url": "https://velirapay.com/c/charge000001/credit-notes/CN-0002",
+        "confirmed_on_chain_at": null
+    },
+    "created_at": "2026-11-20T12:00:00.000000Z",
+    "completed_at": "2026-11-20T12:00:00.000000Z",
+    "canceled_at": null
+}

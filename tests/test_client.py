@@ -40,7 +40,7 @@ class ClientTest(unittest.TestCase):
         self.http = MockTransport()
 
     def test_requests_are_authenticated_and_identify_the_library(self) -> None:
-        self.http.json(fixture("account"))
+        self.http.json(fixture("legacy_account"))
 
         client(self.http, app_info="MyShop/2.1").account.retrieve()
 
@@ -154,14 +154,14 @@ class ClientTest(unittest.TestCase):
         self.assertIsInstance(velirapay._requester._transport, UrllibTransport)
 
     def test_requests_go_to_a_custom_base_url(self) -> None:
-        self.http.json({"data": fixture("charge")})
+        self.http.json({"data": fixture("legacy_charge")})
 
         client(self.http, base_url="http://localhost:8000/").charges.retrieve("k3v9x2m7q8wz")
 
         self.assertEqual("http://localhost:8000/v1/charges/k3v9x2m7q8wz", self.http.last_request().url)
 
     def test_raw_requests_send_params_as_the_query_or_the_body(self) -> None:
-        self.http.json(list_response([])).json({"data": fixture("charge")}, 201)
+        self.http.json(list_response([])).json({"data": fixture("legacy_charge")}, 201)
         velirapay = client(self.http)
 
         velirapay.request("GET", "/v1/charges", {"status": ChargeStatus.PAID, "per_page": 5, "payment_link": None})
@@ -177,7 +177,7 @@ class ClientTest(unittest.TestCase):
         self.assertIs(response, velirapay.last_response())
 
     def test_replayed_responses_are_recognised(self) -> None:
-        self.http.json({"data": fixture("charge")}, 201, {"Idempotent-Replayed": "true"})
+        self.http.json({"data": fixture("legacy_charge")}, 201, {"Idempotent-Replayed": "true"})
         velirapay = client(self.http)
 
         velirapay.charges.create({"asset": "BTC", "amount": "150.00", "currency": "EUR"}, idempotency_key="order-1042")
@@ -221,7 +221,7 @@ class ClientTest(unittest.TestCase):
         )
 
     def test_the_last_response_belongs_to_the_thread_that_made_it(self) -> None:
-        self.http.json({"data": fixture("charge")})
+        self.http.json({"data": fixture("legacy_charge")})
         velirapay = client(self.http)
         seen: list[object] = []
 

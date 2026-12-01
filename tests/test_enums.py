@@ -142,7 +142,7 @@ class EnumTest(unittest.TestCase):
             .json({"data": [], "meta": {"mode": "live", "currencies": ["USD"]}})
             .json(list_response([]))
             .json(list_response([]))
-            .json({"data": fixture("account")["data"]})
+            .json({"data": fixture("legacy_account")["data"]})
         )
         velirapay = client(self.http)
 

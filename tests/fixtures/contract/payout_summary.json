@@ -1,0 +1,12 @@
+{
+    "object": "payout_summary",
+    "asset": "BTC",
+    "payouts": 1,
+    "gross_amount": "0.0019",
+    "fee_amount": "0.00000475",
+    "owed_amount": "0",
+    "in_flight_amount": "0",
+    "paid_out_amount": "0.00189075",
+    "network_fee_amount": "0.0000045",
+    "waiting_for_address": 0
+}

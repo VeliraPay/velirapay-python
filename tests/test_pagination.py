@@ -13,7 +13,7 @@ class PaginationTest(unittest.TestCase):
 
     def test_the_iterator_walks_every_page_and_skips_objects_it_already_gave(self) -> None:
         first, second, third = (
-            {**fixture("charge"), "id": code} for code in ("charge000001", "charge000002", "charge000003")
+            {**fixture("legacy_charge"), "id": code} for code in ("charge000001", "charge000002", "charge000003")
         )
         (
             self.http.json(list_response([first, second], current_page=1, last_page=2, per_page=2, total=4)).json(
@@ -31,9 +31,9 @@ class PaginationTest(unittest.TestCase):
 
     def test_a_page_is_walked_with_for_and_fetches_the_next_one(self) -> None:
         (
-            self.http.json(list_response([fixture("charge")], current_page=1, last_page=2, per_page=1, total=2)).json(
+            self.http.json(list_response([fixture("legacy_charge")], current_page=1, last_page=2, per_page=1, total=2)).json(
                 list_response(
-                    [{**fixture("charge"), "id": "charge000002"}], current_page=2, last_page=2, per_page=1, total=2
+                    [{**fixture("legacy_charge"), "id": "charge000002"}], current_page=2, last_page=2, per_page=1, total=2
                 )
             )
         )
@@ -54,7 +54,7 @@ class PaginationTest(unittest.TestCase):
         self.assertEqual({"per_page": "1", "page": "2"}, query_of(self.http.last_request()))
 
     def test_a_page_keeps_the_meta_of_its_list(self) -> None:
-        self.http.json(list_response([fixture("charge")], current_page=1, last_page=2, per_page=1, total=2))
+        self.http.json(list_response([fixture("legacy_charge")], current_page=1, last_page=2, per_page=1, total=2))
 
         page = client(self.http).charges.list({"per_page": 1})
 
@@ -68,7 +68,7 @@ class PaginationTest(unittest.TestCase):
         self.assertEqual(2, page.meta["last_page"])
 
     def test_the_last_page_has_no_next_page(self) -> None:
-        self.http.json(list_response([fixture("charge")]))
+        self.http.json(list_response([fixture("legacy_charge")]))
 
         page = client(self.http).charges.list()
 
@@ -78,8 +78,8 @@ class PaginationTest(unittest.TestCase):
 
     def test_the_iterator_stops_on_a_page_that_does_not_move_forward(self) -> None:
         (
-            self.http.json(list_response([fixture("charge")], current_page=1, last_page=3)).json(
-                list_response([{**fixture("charge"), "id": "charge000002"}], current_page=1, last_page=3)
+            self.http.json(list_response([fixture("legacy_charge")], current_page=1, last_page=3)).json(
+                list_response([{**fixture("legacy_charge"), "id": "charge000002"}], current_page=1, last_page=3)
             )
         )
 
@@ -98,7 +98,7 @@ class PaginationTest(unittest.TestCase):
         self.assertEqual("<Page 1 of 1: 0 of 0>", repr(page))
 
     def test_a_list_without_its_position_is_one_page(self) -> None:
-        self.http.json({"data": [fixture("charge"), fixture("charge")]})
+        self.http.json({"data": [fixture("legacy_charge"), fixture("legacy_charge")]})
 
         page = client(self.http).charges.list()
 

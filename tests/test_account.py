@@ -32,7 +32,7 @@ class AccountTest(unittest.TestCase):
         self.http = MockTransport()
 
     def test_the_account_is_retrieved_with_the_coins_it_accepts(self) -> None:
-        self.http.json(fixture("account"))
+        self.http.json(fixture("legacy_account"))
 
         account = client(self.http).account.retrieve()
 
@@ -55,7 +55,7 @@ class AccountTest(unittest.TestCase):
         self.assertEqual(["BTC", "ETH", "USDC"], account.accepted_assets)
 
     def test_the_business_behind_the_account_is_read_into_typed_attributes(self) -> None:
-        self.http.json(fixture("account"))
+        self.http.json(fixture("legacy_account"))
 
         business = client(self.http).account.retrieve().business
 
@@ -176,7 +176,7 @@ class AccountTest(unittest.TestCase):
         self.assertIsNone(account.business.address.country)
 
     def test_the_account_and_its_payment_settings_are_changed(self) -> None:
-        account = fixture("account")["data"]
+        account = fixture("legacy_account")["data"]
         (
             self.http.json(
                 {
@@ -210,7 +210,7 @@ class AccountTest(unittest.TestCase):
         self.assertEqual("live", settings.mode)
 
     def test_the_payment_tolerances_are_sent_as_decimal_strings(self) -> None:
-        self.http.json({"data": fixture("account")["data"]})
+        self.http.json({"data": fixture("legacy_account")["data"]})
 
         client(self.http).account.update_payment_settings(
             {"underpayment_tolerance": 2.5, "overpayment_threshold": 3, "invoice_reminders": True}
@@ -222,7 +222,7 @@ class AccountTest(unittest.TestCase):
         )
 
     def test_a_field_set_to_none_is_sent_as_null_to_clear_it(self) -> None:
-        self.http.json({"data": fixture("account")["data"]})
+        self.http.json({"data": fixture("legacy_account")["data"]})
 
         client(self.http).account.update({"support_phone": None, "business": {"address": {"line2": None}}})
 

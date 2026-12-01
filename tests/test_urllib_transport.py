@@ -83,7 +83,7 @@ class UrllibTransportTest(unittest.TestCase):
 
     def test_a_request_and_its_answer_go_through_urllib(self) -> None:
         def answer(handler: BaseHTTPRequestHandler) -> None:
-            content = json.dumps({"data": fixture("charge")}).encode()
+            content = json.dumps({"data": fixture("legacy_charge")}).encode()
             handler.send_response(201)
             handler.send_header("Content-Type", "application/json")
             handler.send_header("Idempotent-Replayed", "true")
@@ -121,7 +121,7 @@ class UrllibTransportTest(unittest.TestCase):
 
     def test_a_write_without_a_body_says_so(self) -> None:
         def answer(handler: BaseHTTPRequestHandler) -> None:
-            content = json.dumps({"data": {**fixture("charge"), "status": "canceled"}}).encode()
+            content = json.dumps({"data": {**fixture("legacy_charge"), "status": "canceled"}}).encode()
             handler.send_response(200)
             handler.send_header("Content-Length", str(len(content)))
             handler.end_headers()

@@ -45,7 +45,7 @@ class RetryTest(unittest.TestCase):
         (
             self.http.json({"message": "Service Unavailable"}, 503)
             .json({"message": "Too Many Attempts."}, 429, {"Retry-After": "2"})
-            .json({"data": fixture("charge")}, 201)
+            .json({"data": fixture("legacy_charge")}, 201)
         )
 
         response = self.transport().request("POST", "/v1/charges", None, {"asset": "BTC"})
@@ -81,7 +81,7 @@ class RetryTest(unittest.TestCase):
             with self.subTest(status):
                 self.setUp()
                 self.http.queue(ApiResponse(status, {"Content-Type": "text/html"}, "<html>Cloudflare</html>")).json(
-                    {"data": fixture("charge")}, 201
+                    {"data": fixture("legacy_charge")}, 201
                 )
 
                 response = self.transport().request("POST", "/v1/charges", None, {"asset": "BTC"})
@@ -94,7 +94,7 @@ class RetryTest(unittest.TestCase):
                 self.assertEqual(1, len(self.sleeps))
 
     def test_a_given_idempotency_key_is_kept(self) -> None:
-        self.http.json({"message": "Bad Gateway"}, 502).json({"data": fixture("charge")}, 201)
+        self.http.json({"message": "Bad Gateway"}, 502).json({"data": fixture("legacy_charge")}, 201)
 
         self.transport().request("POST", "/v1/charges", None, {"asset": "BTC"}, "order-1042")
 
@@ -104,7 +104,7 @@ class RetryTest(unittest.TestCase):
     def test_a_server_error_is_retried_for_reads_only(self) -> None:
         (
             self.http.json({"message": "Server Error"}, 500)
-            .json({"data": fixture("charge")})
+            .json({"data": fixture("legacy_charge")})
             .json({"message": "Server Error"}, 500)
         )
 
@@ -153,7 +153,7 @@ class RetryTest(unittest.TestCase):
         (
             self.http.json(
                 {"message": "A request with this Idempotency-Key is still being processed."}, 409, {"Retry-After": "1"}
-            ).json({"data": fixture("charge")}, 201, {"Idempotent-Replayed": "true"})
+            ).json({"data": fixture("legacy_charge")}, 201, {"Idempotent-Replayed": "true"})
         )
 
         response = self.transport().request("POST", "/v1/charges", None, {"asset": "BTC"}, "order-1042")
@@ -237,7 +237,7 @@ class RetryTest(unittest.TestCase):
         self.assertEqual(2, len(self.http.requests))
 
     def test_an_answer_cut_off_while_its_body_is_read_is_retried(self) -> None:
-        self.http.queue(http.client.IncompleteRead(b'{"data":', 120)).json({"data": fixture("charge")})
+        self.http.queue(http.client.IncompleteRead(b'{"data":', 120)).json({"data": fixture("legacy_charge")})
 
         response = self.transport().request("GET", "/v1/charges/k3v9x2m7q8wz")
 
@@ -253,7 +253,7 @@ class RetryTest(unittest.TestCase):
         self.assertEqual(1, len(self.http.requests))
 
     def test_no_idempotency_key_is_added_when_retries_are_off(self) -> None:
-        self.http.json({"data": fixture("charge")}, 201)
+        self.http.json({"data": fixture("legacy_charge")}, 201)
 
         self.transport(max_retries=0).request("POST", "/v1/charges", None, {"asset": "BTC"})
 

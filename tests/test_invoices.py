@@ -18,7 +18,7 @@ class InvoiceTest(unittest.TestCase):
 
         for due_at in ("2026-10-15", date(2026, 10, 15), datetime(2026, 10, 15, 21, 30, tzinfo=new_york)):
             with self.subTest(due_at):
-                self.http.json({"data": fixture("invoice")}, 201)
+                self.http.json({"data": fixture("legacy_invoice")}, 201)
 
                 invoice = client(self.http).invoices.create(
                     {
@@ -56,7 +56,7 @@ class InvoiceTest(unittest.TestCase):
             ("2026-10-31T23:59:59+02:00", "2026-10-31T23:59:59+02:00"),
         ):
             with self.subTest(expires_at):
-                self.http.json({"data": fixture("invoice")}, 201)
+                self.http.json({"data": fixture("legacy_invoice")}, 201)
 
                 client(self.http).invoices.create(
                     {
@@ -76,8 +76,8 @@ class InvoiceTest(unittest.TestCase):
                 self.assertEqual("Thank you, your licence is on its way.", request["success_message"])
 
     def test_an_invoice_can_name_its_customer_by_a_name_or_an_email_alone(self) -> None:
-        by_name = {**fixture("invoice"), "customer_name": "buyer_1042", "customer_email": None}
-        by_email = {**fixture("invoice"), "customer_name": None}
+        by_name = {**fixture("legacy_invoice"), "customer_name": "buyer_1042", "customer_email": None}
+        by_email = {**fixture("legacy_invoice"), "customer_name": None}
         self.http.json({"data": by_name}, 201).json({"data": by_email}, 201)
         velirapay = client(self.http)
 
@@ -101,7 +101,7 @@ class InvoiceTest(unittest.TestCase):
         self.assertEqual("grace@example.com", invoice.customer_email)
 
     def test_the_amounts_of_a_new_invoice_are_sent_as_decimal_strings(self) -> None:
-        self.http.json({"data": fixture("invoice")}, 201).json({"data": fixture("invoice")}, 201)
+        self.http.json({"data": fixture("legacy_invoice")}, 201).json({"data": fixture("legacy_invoice")}, 201)
         velirapay = client(self.http)
 
         velirapay.invoices.create(
@@ -130,7 +130,7 @@ class InvoiceTest(unittest.TestCase):
         )
 
     def test_the_tax_rates_and_discount_of_a_new_invoice_are_sent_as_decimal_strings(self) -> None:
-        self.http.json({"data": fixture("invoice")}, 201).json({"data": fixture("invoice")}, 201)
+        self.http.json({"data": fixture("legacy_invoice")}, 201).json({"data": fixture("legacy_invoice")}, 201)
         velirapay = client(self.http)
 
         velirapay.invoices.create(
@@ -175,7 +175,7 @@ class InvoiceTest(unittest.TestCase):
         self.assertIsNone(sent["discount_percent"])
 
     def test_an_invoice_with_a_discount_and_tax_reads_its_breakdown(self) -> None:
-        attributes = fixture("invoice")
+        attributes = fixture("legacy_invoice")
         attributes.update(
             amount="1305.00", subtotal="1250.00", discount="125.00", discount_percent="10.00", tax="180.00"
         )
@@ -194,13 +194,13 @@ class InvoiceTest(unittest.TestCase):
         self.assertIsNone(invoice.items[1].tax_rate)
 
     def test_an_invoice_without_a_breakdown_or_sent_before_it_reads_it_as_none(self) -> None:
-        older = fixture("invoice")
+        older = fixture("legacy_invoice")
         for key in ("subtotal", "discount", "discount_percent", "tax"):
             del older[key]
         for item in older["items"]:
             del item["tax_rate"]
 
-        for label, attributes in (("null", fixture("invoice")), ("absent", older)):
+        for label, attributes in (("null", fixture("legacy_invoice")), ("absent", older)):
             with self.subTest(label):
                 invoice = Invoice(attributes)
 
@@ -211,7 +211,7 @@ class InvoiceTest(unittest.TestCase):
                 self.assertEqual([None, None], [item.tax_rate for item in invoice.items])
 
     def test_an_invoice_is_created_with_billing_details(self) -> None:
-        self.http.json({"data": fixture("invoice")}, 201)
+        self.http.json({"data": fixture("legacy_invoice")}, 201)
         details = {
             "customer_name": "Grace Hopper",
             "customer_business_name": "Hopper Computing",
@@ -239,7 +239,7 @@ class InvoiceTest(unittest.TestCase):
         self.assertTrue(invoice.collect_billing_details)
 
     def test_an_invoice_without_billing_details_reads_them_as_none_and_off(self) -> None:
-        attributes = fixture("invoice")
+        attributes = fixture("legacy_invoice")
         for key in ("customer_business_name", "customer_tax_id", "customer_address", "collect_billing_details"):
             del attributes[key]
 
@@ -251,7 +251,7 @@ class InvoiceTest(unittest.TestCase):
         self.assertFalse(invoice.collect_billing_details)
 
     def test_an_invoice_is_read_into_typed_attributes(self) -> None:
-        self.http.json({"data": fixture("invoice")})
+        self.http.json({"data": fixture("legacy_invoice")})
 
         invoice = client(self.http).invoices.retrieve("w7c2h5j9d3kx")
 
@@ -281,7 +281,7 @@ class InvoiceTest(unittest.TestCase):
         self.assertIsNone(invoice.paid_at)
 
     def test_an_invoice_is_sent_and_voided(self) -> None:
-        self.http.json({"data": fixture("invoice")}).json({"data": {**fixture("invoice"), "status": "void"}})
+        self.http.json({"data": fixture("legacy_invoice")}).json({"data": {**fixture("legacy_invoice"), "status": "void"}})
         velirapay = client(self.http)
 
         velirapay.invoices.send("w7c2h5j9d3kx")
@@ -296,7 +296,7 @@ class InvoiceTest(unittest.TestCase):
         self.assertTrue(invoice.is_void())
 
     def test_invoices_are_listed_by_status_and_overdue_ones_on_their_own(self) -> None:
-        self.http.json(list_response([fixture("invoice")])).json(list_response([]))
+        self.http.json(list_response([fixture("legacy_invoice")])).json(list_response([]))
         velirapay = client(self.http)
 
         page = velirapay.invoices.list({"status": InvoiceStatus.OPEN})

@@ -1,0 +1,276 @@
+{
+    "data": {
+        "object": "overview",
+        "period": {
+            "from": "2026-10-22",
+            "to": "2026-11-20"
+        },
+        "currency": "USD",
+        "volume": "420.00",
+        "volume_change_percent": null,
+        "sent_volume": "260.82",
+        "paid_charges": 3,
+        "conversion_rate_percent": 75,
+        "pending_charges": 0,
+        "active_payment_links": 1,
+        "open_invoices": 0,
+        "overdue_invoices": 0,
+        "funnel": {
+            "started": 5,
+            "paid": 3,
+            "waiting": 1,
+            "abandoned": 0,
+            "incomplete": 1,
+            "assets": [
+                {
+                    "asset": "BTC",
+                    "started": 3,
+                    "paid": 1,
+                    "abandoned": 0
+                },
+                {
+                    "asset": "ETH",
+                    "started": 2,
+                    "paid": 2,
+                    "abandoned": 0
+                }
+            ]
+        },
+        "attention": {
+            "underpaid_charges": [
+                {
+                    "id": "charge000002",
+                    "asset": "BTC",
+                    "amount": "0.002500000000000000",
+                    "received_amount": "0.001000000000000000"
+                }
+            ],
+            "late_payments": [
+                {
+                    "id": "charge000003",
+                    "asset": "BTC",
+                    "amount": "0.002500000000000000",
+                    "received_amount": "0.002500000000000000"
+                }
+            ],
+            "payouts_waiting_for_address": [
+                {
+                    "asset": "ETH",
+                    "count": 1
+                }
+            ],
+            "failing_webhook_endpoints": 0
+        },
+        "assets": [
+            {
+                "asset": "ETH",
+                "paid_charges": 2,
+                "share_percent": 66.67
+            },
+            {
+                "asset": "BTC",
+                "paid_charges": 1,
+                "share_percent": 33.33
+            }
+        ],
+        "top_payment_links": [
+            {
+                "id": "link00000001",
+                "title": "Annual plan",
+                "paid_charges": 1
+            }
+        ],
+        "setup": {
+            "payout_address": true,
+            "payment_link": true,
+            "paid_charge": true,
+            "webhook_endpoint": true,
+            "public_profile": true
+        },
+        "daily": [
+            {
+                "date": "2026-10-22",
+                "volume": "0.00",
+                "sent_volume": "0.00",
+                "paid_charges": 0
+            },
+            {
+                "date": "2026-10-23",
+                "volume": "0.00",
+                "sent_volume": "0.00",
+                "paid_charges": 0
+            },
+            {
+                "date": "2026-10-24",
+                "volume": "0.00",
+                "sent_volume": "0.00",
+                "paid_charges": 0
+            },
+            {
+                "date": "2026-10-25",
+                "volume": "0.00",
+                "sent_volume": "0.00",
+                "paid_charges": 0
+            },
+            {
+                "date": "2026-10-26",
+                "volume": "0.00",
+                "sent_volume": "0.00",
+                "paid_charges": 0
+            },
+            {
+                "date": "2026-10-27",
+                "volume": "0.00",
+                "sent_volume": "0.00",
+                "paid_charges": 0
+            },
+            {
+                "date": "2026-10-28",
+                "volume": "0.00",
+                "sent_volume": "0.00",
+                "paid_charges": 0
+            },
+            {
+                "date": "2026-10-29",
+                "volume": "0.00",
+                "sent_volume": "0.00",
+                "paid_charges": 0
+            },
+            {
+                "date": "2026-10-30",
+                "volume": "0.00",
+                "sent_volume": "0.00",
+                "paid_charges": 0
+            },
+            {
+                "date": "2026-10-31",
+                "volume": "0.00",
+                "sent_volume": "0.00",
+                "paid_charges": 0
+            },
+            {
+                "date": "2026-11-01",
+                "volume": "0.00",
+                "sent_volume": "0.00",
+                "paid_charges": 0
+            },
+            {
+                "date": "2026-11-02",
+                "volume": "0.00",
+                "sent_volume": "0.00",
+                "paid_charges": 0
+            },
+            {
+                "date": "2026-11-03",
+                "volume": "0.00",
+                "sent_volume": "0.00",
+                "paid_charges": 0
+            },
+            {
+                "date": "2026-11-04",
+                "volume": "0.00",
+                "sent_volume": "0.00",
+                "paid_charges": 0
+            },
+            {
+                "date": "2026-11-05",
+                "volume": "0.00",
+                "sent_volume": "0.00",
+                "paid_charges": 0
+            },
+            {
+                "date": "2026-11-06",
+                "volume": "0.00",
+                "sent_volume": "0.00",
+                "paid_charges": 0
+            },
+            {
+                "date": "2026-11-07",
+                "volume": "0.00",
+                "sent_volume": "0.00",
+                "paid_charges": 0
+            },
+            {
+                "date": "2026-11-08",
+                "volume": "0.00",
+                "sent_volume": "0.00",
+                "paid_charges": 0
+            },
+            {
+                "date": "2026-11-09",
+                "volume": "0.00",
+                "sent_volume": "0.00",
+                "paid_charges": 0
+            },
+            {
+                "date": "2026-11-10",
+                "volume": "0.00",
+                "sent_volume": "0.00",
+                "paid_charges": 0
+            },
+            {
+                "date": "2026-11-11",
+                "volume": "0.00",
+                "sent_volume": "0.00",
+                "paid_charges": 0
+            },
+            {
+                "date": "2026-11-12",
+                "volume": "0.00",
+                "sent_volume": "0.00",
+                "paid_charges": 0
+            },
+            {
+                "date": "2026-11-13",
+                "volume": "0.00",
+                "sent_volume": "0.00",
+                "paid_charges": 0
+            },
+            {
+                "date": "2026-11-14",
+                "volume": "0.00",
+                "sent_volume": "0.00",
+                "paid_charges": 0
+            },
+            {
+                "date": "2026-11-15",
+                "volume": "0.00",
+                "sent_volume": "0.00",
+                "paid_charges": 0
+            },
+            {
+                "date": "2026-11-16",
+                "volume": "0.00",
+                "sent_volume": "0.00",
+                "paid_charges": 0
+            },
+            {
+                "date": "2026-11-17",
+                "volume": "0.00",
+                "sent_volume": "0.00",
+                "paid_charges": 0
+            },
+            {
+                "date": "2026-11-18",
+                "volume": "0.00",
+                "sent_volume": "0.00",
+                "paid_charges": 0
+            },
+            {
+                "date": "2026-11-19",
+                "volume": "0.00",
+                "sent_volume": "0.00",
+                "paid_charges": 0
+            },
+            {
+                "date": "2026-11-20",
+                "volume": "420.00",
+                "sent_volume": "260.82",
+                "paid_charges": 3
+            }
+        ]
+    },
+    "meta": {
+        "mode": "live"
+    }
+}

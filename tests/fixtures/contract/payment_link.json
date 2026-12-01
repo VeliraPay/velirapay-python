@@ -1,0 +1,58 @@
+{
+    "id": "link00000001",
+    "object": "payment_link",
+    "title": "Annual plan",
+    "description": "One year of Acme Studio.",
+    "pricing_type": "fixed",
+    "amount": "150.00",
+    "suggested_amounts": [],
+    "min_amount": null,
+    "max_amount": null,
+    "currency": "USD",
+    "accepted_assets": [
+        "BTC"
+    ],
+    "status": "active",
+    "success_url": "https://acme.example/thanks",
+    "cancel_url": "https://acme.example/cart",
+    "collect_name": true,
+    "require_email": true,
+    "collect_billing_details": true,
+    "custom_fields": [
+        {
+            "label": "Username",
+            "type": "text",
+            "required": true,
+            "placeholder": "ada",
+            "help": "The name you sign in with.",
+            "options": null,
+            "min": "3",
+            "max": "20",
+            "pattern": "[a-z0-9]+",
+            "pattern_hint": "Use lower-case letters and digits."
+        },
+        {
+            "label": "Seats",
+            "type": "select",
+            "required": false,
+            "placeholder": null,
+            "help": null,
+            "options": [
+                "One",
+                "Five"
+            ],
+            "min": null,
+            "max": null,
+            "pattern": null,
+            "pattern_hint": null
+        }
+    ],
+    "success_message": "Welcome aboard.",
+    "expires_at": "2026-11-20T12:00:00.000000Z",
+    "max_payments": 500,
+    "accepting_payments": true,
+    "views_count": 0,
+    "checkout_url": "https://velirapay.com/pay/link00000001",
+    "created_at": "2026-11-20T12:00:00.000000Z",
+    "updated_at": "2026-11-20T12:00:00.000000Z"
+}

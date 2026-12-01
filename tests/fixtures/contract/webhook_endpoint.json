@@ -1,0 +1,35 @@
+{
+    "data": {
+        "id": "1",
+        "object": "webhook_endpoint",
+        "url": "https://acme.example/webhooks/velirapay",
+        "description": "Order fulfilment",
+        "events": [
+            "charge.created",
+            "charge.payment_detected",
+            "charge.paid",
+            "charge.underpaid",
+            "charge.late_payment",
+            "charge.refunded",
+            "charge.expired",
+            "charge.canceled",
+            "invoice.created",
+            "invoice.sent",
+            "invoice.viewed",
+            "invoice.paid",
+            "invoice.voided",
+            "payout.sent",
+            "payout.confirmed"
+        ],
+        "active": true,
+        "verified": true,
+        "secret": "whsec_ssssssssssssssssssssssssssssssssssssssss",
+        "deliveries_count": 18,
+        "failed_deliveries_count": 0,
+        "verified_at": "2026-11-20T12:00:00.000000Z",
+        "created_at": "2026-11-20T12:00:00.000000Z"
+    },
+    "meta": {
+        "previous_secret_expires_at": "2026-11-20T12:00:00.000000Z"
+    }
+}

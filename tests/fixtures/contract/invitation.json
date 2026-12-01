@@ -1,0 +1,10 @@
+{
+    "id": "1",
+    "object": "invitation",
+    "email": "grace@acme.example",
+    "role": "finance",
+    "invited_by": "Ada Lovelace",
+    "expired": false,
+    "expires_at": "2026-11-20T12:00:00.000000Z",
+    "created_at": "2026-11-20T12:00:00.000000Z"
+}

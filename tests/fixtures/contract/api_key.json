@@ -1,0 +1,18 @@
+{
+    "id": "1",
+    "object": "api_key",
+    "name": "Checkout server",
+    "prefix": "vp_live_nnnn",
+    "key": "vp_live_nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+    "mode": "live",
+    "permissions": [
+        "charges:read",
+        "charges:write"
+    ],
+    "allowed_ips": [
+        "203.0.113.0/24"
+    ],
+    "created_by": "Ada Lovelace",
+    "last_used_at": null,
+    "created_at": "2026-11-20T12:00:00.000000Z"
+}

@@ -31,7 +31,7 @@ def signed(name: str) -> WebhookEvent:
 
 class WebhookTest(unittest.TestCase):
     def test_a_signed_charge_delivery_is_verified_and_parsed(self) -> None:
-        event = signed("webhook_charge")
+        event = signed("legacy_webhook_charge")
 
         self.assertEqual("5f0c6f5e-8d1b-4a53-9a57-3c2b1d0e9f87", event.id)
         self.assertEqual("9b1f7a3e-2c4d-4e8f-a6b0-1d2c3e4f5a6b", event.event_id)
@@ -74,7 +74,7 @@ class WebhookTest(unittest.TestCase):
         self.assertIsNone(charge.checkout_url)
 
     def test_an_answer_delivered_before_types_reads_as_short_text(self) -> None:
-        delivery = json.loads(payload("webhook_charge"))
+        delivery = json.loads(payload("legacy_webhook_charge"))
         delivery["data"]["charge"]["custom_fields"] = [{"label": "Country", "value": "GB"}]
         raw = json.dumps(delivery)
 
@@ -84,7 +84,7 @@ class WebhookTest(unittest.TestCase):
         self.assertEqual([CustomFieldAnswer(label="Country", value="GB", type="text")], charge.custom_fields)
 
     def test_a_delivery_without_the_ip_country_and_network_reads_them_as_none(self) -> None:
-        delivery = json.loads(payload("webhook_charge"))
+        delivery = json.loads(payload("legacy_webhook_charge"))
         for key in ("ip_country", "ip_asn", "ip_network"):
             del delivery["data"]["charge"]["customer"][key]
         raw = json.dumps(delivery)
@@ -98,7 +98,7 @@ class WebhookTest(unittest.TestCase):
         self.assertIsNone(charge.customer.ip_network)
 
     def test_a_late_payment_to_a_charge_quoted_again_in_the_coin_that_arrived_carries_its_first_quote(self) -> None:
-        delivery = json.loads(payload("webhook_charge"))
+        delivery = json.loads(payload("legacy_webhook_charge"))
         delivery["event"] = "charge.late_payment"
         delivery["data"]["charge"].update(
             {
@@ -140,7 +140,7 @@ class WebhookTest(unittest.TestCase):
         self.assertEqual(datetime(2026, 11, 14, 12, 5, 49, tzinfo=UTC), first.switched_at)
 
     def test_a_payment_detected_delivery_carries_the_transfer_that_was_seen(self) -> None:
-        event = signed("webhook_payment_detected")
+        event = signed("legacy_webhook_payment_detected")
 
         self.assertTrue(event.is_type(EventType.CHARGE_PAYMENT_DETECTED))
         assert event.charge is not None
@@ -157,7 +157,7 @@ class WebhookTest(unittest.TestCase):
         self.assertEqual(datetime(2026, 9, 20, 9, 58, 12, tzinfo=UTC), transaction.seen_at)
 
     def test_a_payout_delivery_carries_the_charge_and_its_payout(self) -> None:
-        event = signed("webhook_payout")
+        event = signed("legacy_webhook_payout")
 
         self.assertTrue(event.is_type(EventType.PAYOUT_CONFIRMED))
         assert event.charge is not None
@@ -175,7 +175,7 @@ class WebhookTest(unittest.TestCase):
         self.assertIsNone(payout.merchant_network_reserve)
 
     def test_a_payout_delivery_carries_what_was_set_aside_for_network_costs(self) -> None:
-        delivery = json.loads(payload("webhook_payout"))
+        delivery = json.loads(payload("legacy_webhook_payout"))
         delivery["event"] = "payout.sent"
         delivery["data"]["payout"].update(
             {
@@ -213,10 +213,10 @@ class WebhookTest(unittest.TestCase):
         )
 
     def test_only_a_payout_delivery_carries_a_payout(self) -> None:
-        self.assertIsNone(signed("webhook_charge").payout)
+        self.assertIsNone(signed("legacy_webhook_charge").payout)
 
     def test_a_delivery_about_a_charge_paying_an_invoice_names_the_invoice(self) -> None:
-        delivery = json.loads(payload("webhook_charge"))
+        delivery = json.loads(payload("legacy_webhook_charge"))
         delivery["data"]["charge"]["payment_link"] = None
         delivery["data"]["charge"]["invoice"] = {"code": "w7c2h5j9d3kx", "number": "INV-0042"}
         raw = json.dumps(delivery)
@@ -230,7 +230,7 @@ class WebhookTest(unittest.TestCase):
         self.assertIsNone(charge.payment_link_title)
 
     def test_a_signed_invoice_delivery_is_parsed(self) -> None:
-        event = signed("webhook_invoice")
+        event = signed("legacy_webhook_invoice")
 
         self.assertEqual("invoice.paid", event.type)
         self.assertFalse(event.is_live_mode())
@@ -266,7 +266,7 @@ class WebhookTest(unittest.TestCase):
         self.assertEqual(["20.00", None], [item.tax_rate for item in invoice.items])
 
     def test_an_invoice_delivery_without_an_email_or_sent_before_it_carried_everything_reads_as_none(self) -> None:
-        delivery = json.loads(payload("webhook_invoice"))
+        delivery = json.loads(payload("legacy_webhook_invoice"))
         invoice_data = delivery["data"]["invoice"]
         invoice_data["customer_name"] = "buyer_1042"
         invoice_data["customer_email"] = None
@@ -317,7 +317,7 @@ class WebhookTest(unittest.TestCase):
         self.assertEqual(header, Webhook.signature_header(raw, SECRET, 1790000000))
 
     def test_the_bytes_of_the_body_are_signed_whether_given_as_a_str_or_bytes(self) -> None:
-        raw = payload("webhook_charge").replace("Pro plan, 1 year", "Zoë’s plan, 1 year")
+        raw = payload("legacy_webhook_charge").replace("Pro plan, 1 year", "Zoë’s plan, 1 year")
         header = Webhook.signature_header(raw, SECRET, 1790000000)
 
         self.assertEqual(header, Webhook.signature_header(raw.encode(), SECRET, 1790000000))
@@ -331,20 +331,20 @@ class WebhookTest(unittest.TestCase):
         self.assertEqual("Zoë’s plan, 1 year", event.charge.description)
 
     def test_a_changed_payload_is_rejected(self) -> None:
-        raw = payload("webhook_charge")
+        raw = payload("legacy_webhook_charge")
         header = Webhook.signature_header(raw, SECRET)
 
         with self.assertRaises(SignatureVerificationError):
             Webhook.construct_event(raw.replace("150.00", "1.00"), header, SECRET)
 
     def test_a_signature_made_with_another_secret_is_rejected(self) -> None:
-        raw = payload("webhook_charge")
+        raw = payload("legacy_webhook_charge")
 
         with self.assertRaisesRegex(SignatureVerificationError, "does not match"):
             Webhook.construct_event(raw, Webhook.signature_header(raw, "whsec_other"), SECRET)
 
     def test_an_old_signature_is_rejected_unless_the_tolerance_is_off(self) -> None:
-        raw = payload("webhook_charge")
+        raw = payload("legacy_webhook_charge")
         header = Webhook.signature_header(raw, SECRET, int(time.time()) - 301)
 
         Webhook.verify_signature(raw, header, SECRET, tolerance=0)
@@ -353,7 +353,7 @@ class WebhookTest(unittest.TestCase):
             Webhook.verify_signature(raw, header, SECRET)
 
     def test_a_signature_from_the_future_is_held_to_the_same_tolerance(self) -> None:
-        raw = payload("webhook_charge")
+        raw = payload("legacy_webhook_charge")
         header = Webhook.signature_header(raw, SECRET, 1790000000)
 
         Webhook.verify_signature(raw, header, SECRET, 300, 1790000000 - 300)
@@ -366,7 +366,7 @@ class WebhookTest(unittest.TestCase):
         )
 
     def test_one_matching_signature_among_several_is_enough(self) -> None:
-        raw = payload("webhook_charge")
+        raw = payload("legacy_webhook_charge")
         timestamp, signature = Webhook.signature_header(raw, SECRET).split(",")
 
         event = Webhook.construct_event(raw, f"{timestamp},v1={'0' * 64},{signature}", SECRET)
@@ -374,7 +374,7 @@ class WebhookTest(unittest.TestCase):
         self.assertEqual("charge.paid", event.type)
 
     def test_during_a_secret_rotation_either_secret_verifies_the_delivery(self) -> None:
-        raw = payload("webhook_charge")
+        raw = payload("legacy_webhook_charge")
         previous_secret = "whsec_previousXw3NcR8vT1mZ5pYs0HdJ4gUe6AoKiVbE"
         timestamp, new_signature = Webhook.signature_header(raw, SECRET, 1790000000).split(",")
         _, old_signature = Webhook.signature_header(raw, previous_secret, 1790000000).split(",")
@@ -387,7 +387,7 @@ class WebhookTest(unittest.TestCase):
             Webhook.verify_signature(raw, header, "whsec_neither", 300, 1790000010)
 
     def test_a_signature_of_another_length_is_a_mismatch_rather_than_a_crash(self) -> None:
-        raw = payload("webhook_charge")
+        raw = payload("legacy_webhook_charge")
         timestamp, signature = Webhook.signature_header(raw, SECRET).split(",")
 
         for given in ("v1=abc", f"{signature}00", signature[:-1], f"v1={signature[3:].upper()}", "v1=ä€😀"):
@@ -395,7 +395,7 @@ class WebhookTest(unittest.TestCase):
                 Webhook.construct_event(raw, f"{timestamp},{given}", SECRET)
 
     def test_a_negative_signature_tolerance_is_a_configuration_error(self) -> None:
-        raw = payload("webhook_charge")
+        raw = payload("legacy_webhook_charge")
         header = Webhook.signature_header(raw, SECRET, 1790000000)
 
         with self.assertRaisesRegex(InvalidArgumentError, "tolerance cannot be negative"):
@@ -418,23 +418,23 @@ class WebhookTest(unittest.TestCase):
 
         for header, message in cases:
             with self.subTest(header), self.assertRaisesRegex(SignatureVerificationError, message):
-                Webhook.construct_event(payload("webhook_charge"), header, SECRET)
+                Webhook.construct_event(payload("legacy_webhook_charge"), header, SECRET)
 
     def test_a_header_given_as_a_list_of_values_is_read(self) -> None:
-        raw = payload("webhook_charge")
+        raw = payload("legacy_webhook_charge")
         timestamp, signature = Webhook.signature_header(raw, SECRET).split(",")
 
         self.assertEqual("charge.paid", Webhook.construct_event(raw, [timestamp, signature], SECRET).type)
 
     def test_an_empty_secret_is_a_configuration_error(self) -> None:
-        raw = payload("webhook_charge")
+        raw = payload("legacy_webhook_charge")
 
         for secret in ("", "   "):
             with self.subTest(secret), self.assertRaises(InvalidArgumentError):
                 Webhook.construct_event(raw, Webhook.signature_header(raw, secret), secret)
 
     def test_a_body_that_was_already_parsed_is_refused(self) -> None:
-        raw = payload("webhook_charge")
+        raw = payload("legacy_webhook_charge")
         parsed: Any = json.loads(raw)
 
         with self.assertRaisesRegex(InvalidArgumentError, "raw request body"):
@@ -461,7 +461,7 @@ class WebhookTest(unittest.TestCase):
         self.assertEqual('{"challenge":"c4Lr9xT2mQ7vZ1"}', event.challenge_response())
 
     def test_other_deliveries_have_no_challenge_to_answer(self) -> None:
-        event = signed("webhook_charge")
+        event = signed("legacy_webhook_charge")
 
         self.assertFalse(event.is_verification())
         self.assertIsNone(event.challenge())
@@ -478,8 +478,8 @@ class WebhookTest(unittest.TestCase):
             WebhookEvent.from_payload("{")
 
     def test_an_event_keeps_what_it_was_sent_with(self) -> None:
-        raw = payload("webhook_charge")
-        event = signed("webhook_charge")
+        raw = payload("legacy_webhook_charge")
+        event = signed("legacy_webhook_charge")
 
         self.assertEqual(json.loads(raw), event.to_dict())
         self.assertEqual("live", event.get("mode"))

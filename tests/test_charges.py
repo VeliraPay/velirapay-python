@@ -26,7 +26,7 @@ class ChargeTest(unittest.TestCase):
         self.http = MockTransport()
 
     def test_a_charge_is_created(self) -> None:
-        self.http.json({"data": fixture("charge")}, 201)
+        self.http.json({"data": fixture("legacy_charge")}, 201)
 
         charge = client(self.http).charges.create(
             {"asset": Asset.BTC, "amount": "150.00", "currency": "EUR", "metadata": {"order_id": "1042"}},
@@ -48,7 +48,7 @@ class ChargeTest(unittest.TestCase):
         self.http.json(
             {
                 "data": {
-                    **fixture("charge"),
+                    **fixture("legacy_charge"),
                     "success_url": "https://example.com/orders/1042",
                     "cancel_url": "https://example.com/cart",
                     "success_message": "Thank you.",
@@ -80,26 +80,26 @@ class ChargeTest(unittest.TestCase):
     def test_a_charge_can_be_emailed_accepted_and_paid_by_simulation(self) -> None:
         velirapay = client(self.http)
 
-        self.http.json({"data": fixture("charge")})
+        self.http.json({"data": fixture("legacy_charge")})
         velirapay.charges.send("k3v9x2m7q8wz")
         self.assertEqual("POST", self.http.last_request().method)
         self.assertEqual("/v1/charges/k3v9x2m7q8wz/send", path_of(self.http.last_request()))
 
-        self.http.json({"data": fixture("charge")})
+        self.http.json({"data": fixture("legacy_charge")})
         velirapay.charges.accept("k3v9x2m7q8wz")
         self.assertEqual("/v1/charges/k3v9x2m7q8wz/accept", path_of(self.http.last_request()))
 
-        self.http.json({"data": fixture("charge")})
+        self.http.json({"data": fixture("legacy_charge")})
         velirapay.charges.simulate("k3v9x2m7q8wz")
         self.assertEqual("/v1/charges/k3v9x2m7q8wz/simulate", path_of(self.http.last_request()))
         self.assertIsNone(self.http.last_request().body)
 
-        self.http.json({"data": fixture("charge")})
+        self.http.json({"data": fixture("legacy_charge")})
         velirapay.charges.simulate("k3v9x2m7q8wz", {"amount": "0.001"})
         self.assertEqual({"amount": "0.001"}, body(self.http.last_request()))
 
     def test_a_charge_is_read_into_typed_attributes(self) -> None:
-        self.http.json({"data": fixture("charge")})
+        self.http.json({"data": fixture("legacy_charge")})
 
         charge = client(self.http).charges.retrieve("k3v9x2m7q8wz")
 
@@ -189,7 +189,7 @@ class ChargeTest(unittest.TestCase):
         self.http.json(
             {
                 "data": {
-                    **fixture("charge"),
+                    **fixture("legacy_charge"),
                     "asset": "USDT_TRON",
                     "fiat_currency": "USD",
                     "exchange_rate": "1",
@@ -210,7 +210,7 @@ class ChargeTest(unittest.TestCase):
         self.http.json(
             {
                 "data": {
-                    **fixture("charge"),
+                    **fixture("legacy_charge"),
                     "status": "expired",
                     "fiat_amount": "10.99",
                     "fiat_currency": "USD",
@@ -248,10 +248,10 @@ class ChargeTest(unittest.TestCase):
         self.assertEqual(ProcessingTerms(percent="1.75", max_forwarding_percent=10), charge.processing_terms)
 
     def test_a_charge_without_processing_terms_or_a_first_quote_reads_them_as_none(self) -> None:
-        older = fixture("charge")
+        older = fixture("legacy_charge")
         del older["processing_terms"], older["switched_from"]
 
-        for label, attributes in (("null", {**fixture("charge"), "processing_terms": None}), ("absent", older)):
+        for label, attributes in (("null", {**fixture("legacy_charge"), "processing_terms": None}), ("absent", older)):
             with self.subTest(label):
                 charge = Charge(attributes)
 
@@ -259,7 +259,7 @@ class ChargeTest(unittest.TestCase):
                 self.assertIsNone(charge.switched_from)
 
     def test_a_refund_recorded_before_credit_notes_reads_them_as_none(self) -> None:
-        older = fixture("charge")
+        older = fixture("legacy_charge")
         for key in ("number", "fiat_amount", "credit_note_url", "confirmed_on_chain_at"):
             del older["refunds"][0][key]
 
@@ -272,7 +272,7 @@ class ChargeTest(unittest.TestCase):
         self.assertIsNone(refund.confirmed_on_chain_at)
 
     def test_the_customers_details_are_sent_with_a_new_charge(self) -> None:
-        self.http.json({"data": fixture("charge")}, 201)
+        self.http.json({"data": fixture("legacy_charge")}, 201)
         customer = {
             "email": "ada@example.com",
             "ip_address": "203.0.113.7",
@@ -301,7 +301,7 @@ class ChargeTest(unittest.TestCase):
         self.assertEqual(customer, body(self.http.last_request())["customer"])
 
     def test_the_customers_billing_details_are_sent_with_a_new_charge(self) -> None:
-        self.http.json({"data": fixture("charge")}, 201)
+        self.http.json({"data": fixture("legacy_charge")}, 201)
         customer = {
             "email": "ada@example.com",
             "business_name": "Analytical Engines Ltd",
@@ -322,7 +322,7 @@ class ChargeTest(unittest.TestCase):
         self.assertEqual(customer, body(self.http.last_request())["customer"])
 
     def test_a_customer_given_without_billing_details_reads_them_as_none(self) -> None:
-        attributes = fixture("charge")
+        attributes = fixture("legacy_charge")
         for key in ("business_name", "tax_id"):
             attributes["customer"][key] = None
         attributes["customer"]["address"] = None
@@ -335,7 +335,7 @@ class ChargeTest(unittest.TestCase):
 
     def test_a_coupon_is_applied_to_a_new_charge(self) -> None:
         self.http.json(
-            {"data": {**fixture("charge"), "fiat_amount": "135.00", "coupon": "SPRING10", "discount_amount": "15.00"}},
+            {"data": {**fixture("legacy_charge"), "fiat_amount": "135.00", "coupon": "SPRING10", "discount_amount": "15.00"}},
             201,
         )
 
@@ -349,7 +349,7 @@ class ChargeTest(unittest.TestCase):
         self.assertEqual("15.00", charge.discount_amount)
 
     def test_amounts_given_as_decimals_are_sent_with_every_digit(self) -> None:
-        self.http.json({"data": fixture("charge")}, 201)
+        self.http.json({"data": fixture("legacy_charge")}, 201)
 
         client(self.http).charges.create(
             {"asset": "BTC", "amount": Decimal("49.90"), "currency": "EUR", "metadata": {"order_id": "1042"}}
@@ -360,14 +360,14 @@ class ChargeTest(unittest.TestCase):
             self.http.last_request().body,
         )
 
-        self.http.json({"data": fixture("charge")}, 201)
+        self.http.json({"data": fixture("legacy_charge")}, 201)
 
         client(self.http).charges.record_refund("k3v9x2m7q8wz", {"amount": Decimal("5E-4")})
 
         self.assertEqual({"amount": "0.0005"}, body(self.http.last_request()))
 
     def test_text_is_sent_as_utf8_without_escapes(self) -> None:
-        self.http.json({"data": fixture("charge")}, 201)
+        self.http.json({"data": fixture("legacy_charge")}, 201)
 
         client(self.http).charges.create(
             {"asset": "BTC", "amount": "150.00", "currency": "EUR", "description": "Zoë’s café / 1 year"}
@@ -376,7 +376,7 @@ class ChargeTest(unittest.TestCase):
         self.assertIn("Zoë’s café / 1 year".encode(), self.http.last_request().body or b"")
 
     def test_a_charge_sent_without_a_customer_object_takes_it_from_the_older_fields(self) -> None:
-        attributes = fixture("charge")
+        attributes = fixture("legacy_charge")
         del attributes["customer"]
         self.http.json({"data": attributes})
 
@@ -391,7 +391,7 @@ class ChargeTest(unittest.TestCase):
         self.assertEqual({}, charge.customer.metadata)
 
     def test_a_customer_sent_without_the_ip_country_and_network_reads_them_as_none(self) -> None:
-        attributes = fixture("charge")
+        attributes = fixture("legacy_charge")
         for key in ("ip_country", "ip_asn", "ip_network"):
             del attributes["customer"][key]
         self.http.json({"data": attributes})
@@ -411,7 +411,7 @@ class ChargeTest(unittest.TestCase):
         self.assertIsNone(charge.customer.ip_address)
 
     def test_attributes_the_library_does_not_know_are_kept(self) -> None:
-        attributes = {**fixture("charge"), "status": "refunding", "network_fee": "0.00001"}
+        attributes = {**fixture("legacy_charge"), "status": "refunding", "network_fee": "0.00001"}
         self.http.json({"data": attributes})
 
         charge = client(self.http).charges.retrieve("k3v9x2m7q8wz")
@@ -426,7 +426,7 @@ class ChargeTest(unittest.TestCase):
         self.assertEqual(f"Charge({attributes!r})", repr(charge))
 
     def test_a_charge_cannot_be_changed_through_what_it_answers_with(self) -> None:
-        charge = Charge(fixture("charge"))
+        charge = Charge(fixture("legacy_charge"))
 
         charge.metadata["order_id"] = "9999"
         charge.to_dict()["status"] = "pending"
@@ -440,7 +440,7 @@ class ChargeTest(unittest.TestCase):
             charge.status = "pending"  # type: ignore[misc]
 
     def test_a_charge_survives_pickling_and_copying(self) -> None:
-        charge = Charge(fixture("charge"))
+        charge = Charge(fixture("legacy_charge"))
 
         self.assertEqual(charge, pickle.loads(pickle.dumps(charge)))
         self.assertEqual(charge, copy.deepcopy(charge))
@@ -479,7 +479,7 @@ class ChargeTest(unittest.TestCase):
             Charge('{"id": "k3v9x2m7q8wz"}')  # type: ignore[arg-type]
 
     def test_ids_are_escaped_into_paths(self) -> None:
-        self.http.json({"data": fixture("charge")})
+        self.http.json({"data": fixture("legacy_charge")})
 
         client(self.http).charges.retrieve("../account")
 
@@ -511,7 +511,7 @@ class ChargeTest(unittest.TestCase):
         self.assertEqual([], self.http.requests)
 
     def test_charges_are_listed_with_filters(self) -> None:
-        self.http.json(list_response([fixture("charge")], current_page=2, last_page=3, per_page=1, total=3))
+        self.http.json(list_response([fixture("legacy_charge")], current_page=2, last_page=3, per_page=1, total=3))
 
         page = client(self.http).charges.list(
             {
@@ -568,7 +568,7 @@ class ChargeTest(unittest.TestCase):
         self.assertEqual({"created_from": "2026-10-01T09:30:00+00:00"}, query_of(self.http.last_request()))
 
     def test_a_charge_is_canceled(self) -> None:
-        self.http.json({"data": {**fixture("charge"), "status": "canceled"}})
+        self.http.json({"data": {**fixture("legacy_charge"), "status": "canceled"}})
 
         charge = client(self.http).charges.cancel("k3v9x2m7q8wz", idempotency_key="cancel-1")
 
@@ -581,7 +581,7 @@ class ChargeTest(unittest.TestCase):
         self.assertTrue(charge.is_canceled())
 
     def test_a_refund_is_recorded(self) -> None:
-        self.http.json({"data": fixture("charge")}, 201)
+        self.http.json({"data": fixture("legacy_charge")}, 201)
 
         client(self.http).charges.record_refund(
             "k3v9x2m7q8wz", {"amount": "0.0005", "txid": "c1f0e2d3", "reason": "Partial refund"}
@@ -607,14 +607,14 @@ class ChargeTest(unittest.TestCase):
             ("0.0005", "0.0005"),
         ):
             with self.subTest(amount):
-                self.http.json({"data": fixture("charge")}, 201)
+                self.http.json({"data": fixture("legacy_charge")}, 201)
 
                 client(self.http).charges.record_refund("k3v9x2m7q8wz", {"amount": amount})
 
                 self.assertEqual({"amount": sent}, body(self.http.last_request()))
 
     def test_a_simulated_payment_of_a_small_amount_is_sent_without_an_exponent(self) -> None:
-        self.http.json({"data": fixture("charge")})
+        self.http.json({"data": fixture("legacy_charge")})
 
         client(self.http).charges.simulate("k3v9x2m7q8wz", {"amount": 0.00005})
 
@@ -628,7 +628,7 @@ class ChargeTest(unittest.TestCase):
         self.assertEqual([], self.http.requests)
 
     def test_only_the_amount_of_a_new_charge_is_written_as_a_decimal_string(self) -> None:
-        self.http.json({"data": fixture("charge")}, 201)
+        self.http.json({"data": fixture("legacy_charge")}, 201)
 
         client(self.http).charges.create(
             {"asset": "BTC", "amount": 49.9, "currency": "EUR", "metadata": {"score": 0.00005, "orders": 7}}

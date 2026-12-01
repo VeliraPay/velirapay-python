@@ -1,0 +1,17 @@
+{
+    "id": "BTC",
+    "object": "asset",
+    "name": "Bitcoin",
+    "ticker": "BTC",
+    "network": "Bitcoin",
+    "contract_address": null,
+    "decimals": 8,
+    "required_confirmations": 2,
+    "confirmation_wait": "about 20 minutes",
+    "accepted": true,
+    "currency": "USD",
+    "exchange_rate": "60000",
+    "minimum_amount": "0.00006546",
+    "minimum_price": "3.93",
+    "network_surcharge": null
+}

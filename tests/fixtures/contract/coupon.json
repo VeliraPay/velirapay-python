@@ -1,0 +1,19 @@
+{
+    "id": "WELCOME20",
+    "object": "coupon",
+    "code": "WELCOME20",
+    "percent_off": "20.00",
+    "amount_off": null,
+    "currency": "USD",
+    "min_amount": "10.00",
+    "max_redemptions": 100,
+    "times_redeemed": 1,
+    "once_per_customer": true,
+    "payment_links": [
+        "link00000001"
+    ],
+    "active": true,
+    "expires_at": "2026-11-20T12:00:00.000000Z",
+    "created_at": "2026-11-20T12:00:00.000000Z",
+    "updated_at": "2026-11-20T12:00:00.000000Z"
+}

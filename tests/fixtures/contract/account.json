@@ -1,0 +1,70 @@
+{
+    "data": {
+        "id": "acme-studio",
+        "object": "account",
+        "type": "personal",
+        "name": "Acme Studio",
+        "display_name": "Acme",
+        "logo_url": null,
+        "logo_dark_url": null,
+        "website_url": "https://acme.example",
+        "support_email": "support@acme.example",
+        "support_phone": "+442071234567",
+        "brand_color": "#4f46e5",
+        "terms_url": "https://acme.example/terms",
+        "refund_policy_url": "https://acme.example/refunds",
+        "business": {
+            "type": "company",
+            "legal_name": "Acme Studio Ltd",
+            "registration_number": "12345678",
+            "tax_id": "GB123456789",
+            "address": {
+                "line1": "1 Example Street",
+                "line2": "Floor 2",
+                "city": "London",
+                "postal_code": "EC1A 1BB",
+                "state": "London",
+                "country": "GB"
+            },
+            "industry": "software",
+            "product_description": "Design software, billed monthly.",
+            "monthly_volume": "10k_50k",
+            "phone": "+442071234500"
+        },
+        "checkout": {
+            "appearance": "dark",
+            "coin_order": [
+                "BTC",
+                "ETH"
+            ],
+            "default_coin": "BTC",
+            "success_url": "https://acme.example/thanks",
+            "cancel_url": "https://acme.example/cart",
+            "success_message": "Thank you for your order.",
+            "hide_powered_by": false
+        },
+        "invoices": {
+            "number_prefix": "ACME",
+            "footer": "Acme Studio Ltd, registered in England.",
+            "show_business_details": true
+        },
+        "default_currency": "USD",
+        "underpayment_tolerance": "1",
+        "overpayment_threshold": "1",
+        "checkout_locale": "en",
+        "invoice_reminders": true,
+        "api_payout_address_changes": true,
+        "plan": {
+            "name": "pro",
+            "fee_percent": "0.25",
+            "pro_ends_at": "2026-11-20T12:00:00.000000Z"
+        },
+        "created_at": "2026-11-20T12:00:00.000000Z"
+    },
+    "meta": {
+        "accepted_assets": [
+            "BTC"
+        ],
+        "mode": "live"
+    }
+}
