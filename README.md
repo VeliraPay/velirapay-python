@@ -568,12 +568,15 @@ def velirapay_webhook() -> ResponseReturnValue:
 
         # A test-mode payment moved no real money: never ship anything for it.
         if event.is_live_mode() and order_id is not None:
-            ...  # Fulfil the order.
+            if event.charge.accepted_at is not None:
+                ...  # You accepted a short or late payment as paid, perhaps only to refund it: hold the order for a person to decide.
+            else:
+                ...  # Fulfil the order.
 
     return "Add durable event handling before accepting payments.", 503
 ```
 
-These receivers answer challenges and skip dashboard samples and test-mode events. They return 503 for live events until you check the expected charge, amount and currency and safely store the event with its deduplication key; only then replace that response with a 2xx. Before fulfilling, also make sure the charge is the one you saved for the order and that its `accepted_at` is null: a short or late payment you accepted as paid in the dashboard, perhaps only to refund it, is yours to decide on. A delivery first made before 24 November 2026 has no such field, so read the charge from the API when it is missing. Use a separate test-order path when testing your integration.
+These receivers answer challenges and skip dashboard samples and test-mode events. They return 503 for live events until you check the expected charge, amount and currency and safely store the event with its deduplication key; only then replace that response with a 2xx. Before fulfilling, also make sure the charge is the one you saved for the order and that its `accepted_at` is None. When it is set, you accepted a short or late payment as paid, perhaps only to refund it, so hold the order for a person to decide. A delivery first made before 25 November 2026 may have no such field, which `accepted_at` reads as None too, so read the charge from the API when `event.created_at` is earlier than that. Use a separate test-order path when testing your integration.
 
 With FastAPI, read the body as bytes before anything parses it:
 
@@ -608,7 +611,10 @@ async def velirapay_webhook(request: Request) -> Response:
 
     if event.is_type(EventType.CHARGE_PAID) and event.charge is not None and event.is_live_mode():
         order_id = event.charge.metadata.get("order_id")  # None for a charge made without one
-        ...  # Fulfil the order.
+        if event.charge.accepted_at is not None:
+            ...  # You accepted a short or late payment as paid, perhaps only to refund it: hold the order for a person to decide.
+        else:
+            ...  # Fulfil the order.
 
     return Response("Add durable event handling before accepting payments.", status_code=503)
 ```
@@ -625,7 +631,7 @@ Some things to know:
 - **Answer quickly.** A delivery counts as delivered when your endpoint answers with a 2xx status within 15 seconds, so queue slow work. Redirects are not followed, so a 3xx counts as a failure: give the endpoint's final URL.
 - **Failed deliveries are retried.** A delivery is tried 14 times over about 3 days: after 1 minute, 5 minutes, 30 minutes, 1 hour, 2 hours, 4 hours and 8 hours, then every 10 hours. When one runs out of attempts, the account's owners and admins are emailed, at most once a day per endpoint, and an endpoint that fails 15 deliveries in a row is switched off until you switch it back on. The endpoint's delivery log keeps every attempt for 30 days, and can send a delivery again.
 - **Skip duplicates by event.** A retried delivery keeps its id (`event.id`, also the `X-VeliraPay-Delivery` header), but each endpoint gets its own copy of an event under its own id. `event.event_id` is the same on every copy and is the event's id in the events API, so `event.event_id or event.id` is the key to remember.
-- **Fulfil once.** A paid invoice sends both `charge.paid`, for the charge that paid it, and `invoice.paid`. Fulfil on one of them, not both.
+- **Fulfil once.** A paid invoice sends both `charge.paid`, for the charge that paid it, and `invoice.paid`. Fulfil on one of them, not both. Before fulfilling on either, check `accepted_at` on the charge that paid, `event.charge` or the paid entry of `event.invoice.charges`. When it is set, you accepted a short or late payment as paid, perhaps only to refund it, so hold the order for a person to decide.
 - **Read the coin from each payload.** A charge's `asset` can change once, when it is quoted again in the coin the customer sent ([Short and late payments](#short-and-late-payments)), so take the coin and its amounts from the charge in each delivery rather than the one you created it with.
 - **Deliveries can arrive out of order.** When the order matters, fetch the current state with `velirapay.charges.retrieve(event.charge.id)` rather than trusting the payload.
 - **Test deliveries.** `webhook_endpoints.test()` and the dashboard's "Send test event" button send a sample `charge.paid` with `event.test` set to `True` and no `event_id`. Its charge is a made-up sample without many of a real one's fields, such as `transactions` and `customer`.

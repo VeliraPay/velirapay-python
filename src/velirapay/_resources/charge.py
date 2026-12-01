@@ -319,7 +319,7 @@ class Charge(ApiResource):
         return self.status == ChargeStatus.UNDERPAID
 
     def is_paid(self) -> bool:
-        """Whether the charge is paid in full and confirmed."""
+        """Whether the charge is paid: its confirmed payment covered it, or you accepted a short or late payment, which sets accepted_at."""
         return self.status == ChargeStatus.PAID
 
     def is_expired(self) -> bool:
