@@ -46,7 +46,7 @@ class ChargeService(Service):
         return Charge(self._request("POST", path("/v1/charges/%s/cancel", id), None, idempotency_key))
 
     def record_refund(self, id: str, params: RefundParams, *, idempotency_key: str | None = None) -> Charge:
-        """Record a refund you sent the customer from your own wallet. An underpaid charge or a late payment is accepted first, and the network surcharge is never refundable."""
+        """Record a refund you sent the customer from your own wallet. An underpaid charge or a late payment has to be accepted before it can be refunded, and the network surcharge never can be: either raises a ValidationError on amount."""
         return Charge(
             self._request("POST", path("/v1/charges/%s/refunds", id), amounts(params, "amount"), idempotency_key)
         )

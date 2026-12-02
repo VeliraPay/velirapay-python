@@ -687,7 +687,7 @@ for attempt in delivery.attempt_log:
 delivery.payload  # the JSON body, or None for a key without events:read
 ```
 
-A key with the sensitive `webhook_endpoints:write` permission ticked can also add and change them, up to 10 in each mode. A new endpoint is sent its verification challenge at once, and the answer that adds it, or rotates its secret, is the only one that carries the signing secret:
+A key with the sensitive `webhook_endpoints:write` permission ticked can also add and change them, up to 10 in each mode and 3 on one host. A new endpoint is sent its verification challenge at once, and the answer that adds it, or rotates its secret, is the only one that carries the signing secret:
 
 ```python
 from velirapay import EventType
@@ -841,10 +841,10 @@ for member in velirapay.members.list():  # needs members:read
 
 velirapay.invitations.create({"email": "grace@example.com", "role": MemberRole.ADMIN})
 velirapay.members.update("3", {"role": MemberRole.FINANCE})
-velirapay.members.remove("3")  # also revokes the API keys they made
+velirapay.members.remove("3")  # also revokes the API keys that act for them and switches off their webhook endpoints
 ```
 
-Changing members and invitations needs the sensitive `members:write` permission, and happens in the name of whoever made the key: an owner's or admin's key invites people and cancels invitations, and only an owner's key changes a role or removes a member. Owners are never changed or removed this way, and nobody is made one: invitations and role changes take `MemberRole.ADMIN`, `FINANCE`, `SUPPORT` or `VIEWER`.
+Changing members and invitations needs the sensitive `members:write` permission, and happens in the name of the member the key acts for, whoever made it or last gave it a sensitive permission it did not have. A removal also switches off the webhook endpoints the member set up and withdraws the invitations they sent, and a member can send 10 invitations an hour. An owner's or admin's key invites people and cancels invitations, and only an owner's key changes a role or removes a member. Owners are never changed or removed this way, and nobody is made one: invitations and role changes take `MemberRole.ADMIN`, `FINANCE`, `SUPPORT` or `VIEWER`.
 
 ### Pro
 
@@ -879,7 +879,7 @@ Paying for Pro needs `billing:write`, which full access includes.
 | `invitations` | `create`, `cancel`, `list`, `iterator` |
 | `billing` | `start_pro_payment` |
 
-Most endpoints need a permission, which a key with full access has, except the sensitive ones, such as `webhook_endpoints:write` and `api_keys:write`: only a key made with them ticked has those. A key without the permission an endpoint needs gets a `PermissionDeniedError` naming it.
+Most endpoints need a permission, which a key with full access has, except the sensitive ones, such as `webhook_endpoints:write` and `api_keys:write`: only a key with them ticked has those. A key without the permission an endpoint needs gets a `PermissionDeniedError` naming it.
 
 For an endpoint the library has no method for yet, send the request yourself: `velirapay.request("GET", "/v1/charges", {"per_page": 5})` answers with the response, whose `json()` decodes it.
 

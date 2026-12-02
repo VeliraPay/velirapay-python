@@ -89,7 +89,7 @@ class ApiKeyService(Service):
 
 
 class MemberService(Service):
-    """The /v1/members endpoints. Reading needs members:read; changing a role or removing someone needs members:write on a key an owner made."""
+    """The /v1/members endpoints. Reading needs members:read; changing a role or removing someone needs members:write on a key that acts for an owner."""
 
     __slots__ = ()
 
@@ -106,7 +106,7 @@ class MemberService(Service):
         return Member(self._request("PATCH", path("/v1/members/%s", id), params, idempotency_key))
 
     def remove(self, id: str, *, idempotency_key: str | None = None) -> None:
-        """Remove a member, which also revokes the API keys they made. An owner is never removed this way."""
+        """Remove a member, which also revokes the API keys that act for them, switches off the webhook endpoints they set up and withdraws the invitations they sent. An owner is never removed this way."""
         self._respond("DELETE", path("/v1/members/%s", id), None, idempotency_key)
 
 
@@ -124,7 +124,7 @@ class InvitationService(Service):
         yield from self.list(params).auto_paging_iterator()
 
     def create(self, params: InvitationCreateParams, *, idempotency_key: str | None = None) -> Invitation:
-        """Email someone an invitation to join as an "admin", "finance", "support" or "viewer", in the name of whoever made the API key."""
+        """Email someone an invitation to join as an "admin", "finance", "support" or "viewer", in the name of the member the API key acts for."""
         return Invitation(self._request("POST", "/v1/invitations", params, idempotency_key))
 
     def cancel(self, id: str, *, idempotency_key: str | None = None) -> None:

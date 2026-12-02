@@ -2,6 +2,10 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- Docstrings corrected: `members.remove()` revokes the API keys that act for the member, not only those they made, and also switches off the webhook endpoints they set up and withdraws the invitations they sent; `invitations.create()` invites in the name of the member the key acts for; `invoices.void()` raises a `ConflictError` for an invoice that is not open or has a payment on its way; and `charges.record_refund()` raises a `ValidationError` on `amount` for a short or late payment not yet accepted, rather than accepting it first.
+
 ## 0.2.11 - 2026-11-29
 
 - Billing details: a customer's business name, tax or VAT number and billing address. `charge.customer`, in the API's answers and in every webhook's `data.charge.customer`, gains `business_name`, `tax_id` and `address`: `address` is an `Address` (the class `account.business.address` uses, with `line1`, `line2`, `city`, `postal_code`, `state` and `country`) or `None` when none was given, `country` is an ISO 3166 two-letter code in capitals, `state` a code such as `"TX"` where the country's list knows it, and a European VAT number comes back in capitals with no separators and its country prefix, such as `"DE123456789"`. The `customer` parameter of `charges.create()` takes `business_name`, `tax_id` and `address` (an `AddressParams`, where `country` is required whenever another part is given).
