@@ -335,7 +335,14 @@ class ChargeTest(unittest.TestCase):
 
     def test_a_coupon_is_applied_to_a_new_charge(self) -> None:
         self.http.json(
-            {"data": {**fixture("legacy_charge"), "fiat_amount": "135.00", "coupon": "SPRING10", "discount_amount": "15.00"}},
+            {
+                "data": {
+                    **fixture("legacy_charge"),
+                    "fiat_amount": "135.00",
+                    "coupon": "SPRING10",
+                    "discount_amount": "15.00",
+                }
+            },
             201,
         )
 

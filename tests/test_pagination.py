@@ -31,9 +31,15 @@ class PaginationTest(unittest.TestCase):
 
     def test_a_page_is_walked_with_for_and_fetches_the_next_one(self) -> None:
         (
-            self.http.json(list_response([fixture("legacy_charge")], current_page=1, last_page=2, per_page=1, total=2)).json(
+            self.http.json(
+                list_response([fixture("legacy_charge")], current_page=1, last_page=2, per_page=1, total=2)
+            ).json(
                 list_response(
-                    [{**fixture("legacy_charge"), "id": "charge000002"}], current_page=2, last_page=2, per_page=1, total=2
+                    [{**fixture("legacy_charge"), "id": "charge000002"}],
+                    current_page=2,
+                    last_page=2,
+                    per_page=1,
+                    total=2,
                 )
             )
         )

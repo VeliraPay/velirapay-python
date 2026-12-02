@@ -281,7 +281,9 @@ class InvoiceTest(unittest.TestCase):
         self.assertIsNone(invoice.paid_at)
 
     def test_an_invoice_is_sent_and_voided(self) -> None:
-        self.http.json({"data": fixture("legacy_invoice")}).json({"data": {**fixture("legacy_invoice"), "status": "void"}})
+        self.http.json({"data": fixture("legacy_invoice")}).json(
+            {"data": {**fixture("legacy_invoice"), "status": "void"}}
+        )
         velirapay = client(self.http)
 
         velirapay.invoices.send("w7c2h5j9d3kx")
