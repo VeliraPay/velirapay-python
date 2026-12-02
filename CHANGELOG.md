@@ -4,6 +4,8 @@ All notable changes to this library are documented here. It follows [Semantic Ve
 
 ## Unreleased
 
+- `api_keys.revoke()` and `members.remove()` return as usual when a retry under the same idempotency key is answered with a `ConflictError` whose `was_replayed()` is true, since that means the earlier attempt went through; `api_keys.update()` and `members.update()` still raise it.
+- `ConflictError` and `ApiConnectionError` gain `idempotency_key`, the key the request was sent with, given or made up by the library, so a caller can repeat it under the same key; it is `None` when the request carried none, such as a read.
 - Docstrings corrected: `members.remove()` revokes the API keys that act for the member, not only those they made, and also switches off the webhook endpoints they set up and withdraws the invitations they sent; `invitations.create()` invites in the name of the member the key acts for; `invoices.void()` raises a `ConflictError` for an invoice that is not open or has a payment on its way; and `charges.record_refund()` raises a `ValidationError` on `amount` for a short or late payment not yet accepted, rather than accepting it first.
 
 ## 0.2.11 - 2026-11-29

@@ -90,7 +90,9 @@ class Requester:
                 response = self._transport(request)
             except _NETWORK_ERRORS as error:
                 if attempt >= self._max_retries:
-                    raise ApiConnectionError(f"Could not reach the VeliraPay API: {self._reason(error)}") from error
+                    raise ApiConnectionError(
+                        f"Could not reach the VeliraPay API: {self._reason(error)}", idempotency_key
+                    ) from error
 
                 self._sleep(_backoff(attempt))
                 attempt += 1
@@ -105,7 +107,7 @@ class Requester:
             delay = self._retry_delay(method, response, attempt)
 
             if delay is None:
-                raise ApiError.from_response(response)
+                raise ApiError.from_response(response, idempotency_key=idempotency_key)
 
             self._sleep(delay)
             attempt += 1

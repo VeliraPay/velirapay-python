@@ -41,8 +41,8 @@ class ApiError(VeliraPayError):
         return type(self), (self.message, self.response)
 
     @staticmethod
-    def from_response(response: ApiResponse) -> ApiError:
-        """Create the error that matches the response's status."""
+    def from_response(response: ApiResponse, *, idempotency_key: str | None = None) -> ApiError:
+        """Create the error that matches the response's status, a conflict keeping the Idempotency-Key its request was sent with."""
         message = (response.decode() or {}).get("message")
         text = (
             message
@@ -58,7 +58,7 @@ class ApiError(VeliraPayError):
             case 404:
                 return NotFoundError(text, response)
             case 409:
-                return ConflictError(text, response)
+                return ConflictError(text, response, idempotency_key)
             case 422:
                 return ValidationError(text, response)
             case 429:
@@ -96,6 +96,16 @@ class ConflictError(ApiError):
     a secret, which is shown once and not kept: creating an API key or a webhook endpoint, or rotating a signing secret.
     was_replayed() tells that case apart.
     """
+
+    idempotency_key: str | None
+    """The Idempotency-Key the request was sent with, given or made up by the library, or None when it carried none."""
+
+    def __init__(self, message: str, response: ApiResponse, idempotency_key: str | None = None) -> None:
+        super().__init__(message, response)
+        self.idempotency_key = idempotency_key
+
+    def __reduce__(self) -> tuple[Any, ...]:
+        return type(self), (self.message, self.response, self.idempotency_key)
 
     def was_replayed(self) -> bool:
         """Whether an earlier request with the same idempotency key succeeded, its answer carrying a secret that cannot be shown again: the key or webhook endpoint exists, or the secret was rotated, but the secret is lost."""
@@ -149,6 +159,13 @@ class UnexpectedResponseError(ApiError):
 
 class ApiConnectionError(VeliraPayError):
     """The API could not be reached, or its answer not read, after any retries."""
+
+    idempotency_key: str | None
+    """The Idempotency-Key the request was sent with, under which repeating it is safe: given or made up by the library, or None for a read, or with retries off and no key given."""
+
+    def __init__(self, message: str, idempotency_key: str | None = None) -> None:
+        super().__init__(message)
+        self.idempotency_key = idempotency_key
 
 
 class SignatureVerificationError(VeliraPayError):

@@ -6,7 +6,7 @@ import urllib.parse
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any, TypeVar
 
-from .._errors import InvalidArgumentError, UnexpectedResponseError
+from .._errors import ConflictError, InvalidArgumentError, UnexpectedResponseError
 from .._http import ApiResponse
 from .._page import Page
 from .._requester import Requester, format_amount
@@ -42,6 +42,18 @@ class Service:
     ) -> ApiResponse:
         """Send a request and return the whole response, for answers whose meta matters too."""
         return self._requester.request(method, path, None, body, idempotency_key)
+
+    def _delete_never_replayed(self, path: str, idempotency_key: str | None = None) -> None:
+        """Send a removal whose answer the API never keeps, since who may make it is decided on every request.
+
+        Repeated with the same idempotency key, as a retry after a lost answer is, it is answered with a replayed conflict
+        saying the earlier request already succeeded: the removal is done.
+        """
+        try:
+            self._respond("DELETE", path, None, idempotency_key)
+        except ConflictError as error:
+            if not error.was_replayed():
+                raise
 
     def _page(self, path: str, params: Mapping[str, object] | None, hydrate: Callable[[dict[str, Any]], T]) -> Page[T]:
         """Fetch one page of a list."""

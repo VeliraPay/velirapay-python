@@ -958,6 +958,8 @@ A failed request raises an error carrying the API's message. They are all import
 
 Every error from an API answer is an `ApiError`, with `status`, `body` (the decoded response), `response`, `header(name)` and `retry_after()`.
 
+`ConflictError` and `ApiConnectionError` also have `idempotency_key`, the key the request was sent with, whether you gave it or the library made it up, so you can repeat the request under the same key; it is `None` when the request carried none, such as a read.
+
 ```python
 from velirapay import ApiError, ValidationError
 
@@ -1009,6 +1011,8 @@ except ConflictError as error:
 
     ...  # The endpoint was added, but its secret is lost: rotate it.
 ```
+
+Revoking an API key and removing a member are never replayed either, since who may do so is decided on every request: when a retry of `api_keys.revoke()` or `members.remove()` is answered with a `ConflictError` whose `was_replayed()` is true, the earlier attempt went through, so the call returns as usual, while `api_keys.update()` and `members.update()` still raise it.
 
 ## Test mode
 

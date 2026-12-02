@@ -12,6 +12,7 @@ from velirapay import (
     ApiKeyService,
     ApiResponse,
     ConflictError,
+    MemberService,
     RateLimitError,
     ServerError,
     ValidationError,
@@ -207,6 +208,113 @@ class RetryTest(unittest.TestCase):
                 self.assertEqual(
                     self.http.requests[0].headers["Idempotency-Key"], self.http.requests[1].headers["Idempotency-Key"]
                 )
+
+    def test_a_removal_whose_answer_is_never_kept_succeeds_when_retried_after_its_answer_was_lost(self) -> None:
+        stored = {
+            "message": "A request with this Idempotency-Key already succeeded. Its answer depends on what the caller"
+            " may see, so it is not kept: read the object again."
+        }
+        removals: list[tuple[str, Callable[[Requester], None]]] = [
+            ("/v1/api-keys/7", lambda requester: ApiKeyService(requester).revoke("7")),
+            ("/v1/members/3", lambda requester: MemberService(requester).remove("3")),
+        ]
+
+        for path, removal in removals:
+            with self.subTest(path):
+                self.setUp()
+                self.http.queue(TimeoutError("timed out")).json(stored, 409, {"Idempotent-Replayed": "true"})
+                requester = self.transport(max_retries=1)
+
+                removal(requester)
+
+                self.assertEqual([path, path], [path_of(request) for request in self.http.requests])
+                self.assertEqual(["DELETE", "DELETE"], [request.method for request in self.http.requests])
+                self.assertIsNotNone(self.http.requests[0].headers.get("Idempotency-Key"))
+                self.assertEqual(
+                    self.http.requests[0].headers["Idempotency-Key"], self.http.requests[1].headers["Idempotency-Key"]
+                )
+                response = requester.last_response()
+                self.assertIsNotNone(response)
+                assert response is not None
+                self.assertTrue(response.was_replayed())
+
+    def test_a_conflict_that_is_no_replay_still_stops_a_removal_and_a_replayed_change_still_raises(self) -> None:
+        reused = {"message": "This Idempotency-Key was already used for a different request."}
+        (
+            self.http.json(reused, 409)
+            .json(reused, 409)
+            .json(
+                {
+                    "message": "A request with this Idempotency-Key already succeeded. Its answer depends on what the"
+                    " caller may see, so it is not kept: read the object again."
+                },
+                409,
+                {"Idempotent-Replayed": "true"},
+            )
+        )
+        requester = self.transport()
+
+        with self.assertRaises(ConflictError) as revoked:
+            ApiKeyService(requester).revoke("7", idempotency_key="revoke-7")
+
+        with self.assertRaises(ConflictError) as removed:
+            MemberService(requester).remove("3", idempotency_key="remove-3")
+
+        with self.assertRaises(ConflictError) as changed:
+            MemberService(requester).update("3", {"role": "viewer"}, idempotency_key="role-3")
+
+        self.assertFalse(revoked.exception.was_replayed())
+        self.assertFalse(removed.exception.was_replayed())
+        self.assertTrue(changed.exception.was_replayed())
+        self.assertEqual(3, len(self.http.requests))
+
+    def test_a_write_that_got_no_answer_says_which_key_to_repeat_it_under(self) -> None:
+        self.http.queue(TimeoutError("timed out"), TimeoutError("timed out"))
+
+        with self.assertRaises(ApiConnectionError) as made_up:
+            self.transport(max_retries=1).request("POST", "/v1/charges", None, {"asset": "BTC"})
+
+        self.assertEqual(self.http.requests[0].headers["Idempotency-Key"], made_up.exception.idempotency_key)
+        self.assertEqual(self.http.requests[1].headers["Idempotency-Key"], made_up.exception.idempotency_key)
+
+        self.setUp()
+        self.http.queue(TimeoutError("timed out"))
+
+        with self.assertRaises(ApiConnectionError) as given:
+            self.transport(max_retries=0).request("POST", "/v1/charges", None, {"asset": "BTC"}, "order-1042")
+
+        self.assertEqual("order-1042", given.exception.idempotency_key)
+
+    def test_a_request_sent_without_a_key_raises_a_connection_error_without_one(self) -> None:
+        for method, max_retries in (("GET", 2), ("POST", 0)):
+            with self.subTest(method):
+                self.setUp()
+                self.http.queue(*[ConnectionResetError("reset")] * (max_retries + 1))
+
+                with self.assertRaises(ApiConnectionError) as caught:
+                    self.transport(max_retries=max_retries).request(method, "/v1/charges")
+
+                self.assertNotIn("Idempotency-Key", self.http.last_request().headers)
+                self.assertIsNone(caught.exception.idempotency_key)
+
+    def test_a_conflict_says_which_key_its_request_was_sent_with(self) -> None:
+        reused = {"message": "This Idempotency-Key was already used for a different request."}
+        self.http.json(reused, 409).json(reused, 409).json(reused, 409)
+
+        with self.assertRaises(ConflictError) as made_up:
+            self.transport().request("POST", "/v1/charges", None, {"asset": "BTC"})
+
+        with self.assertRaises(ConflictError) as given:
+            self.transport().request("POST", "/v1/charges", None, {"asset": "BTC"}, "order-1042")
+
+        with self.assertRaises(ConflictError) as without:
+            self.transport(max_retries=0).request("POST", "/v1/charges", None, {"asset": "BTC"})
+
+        self.assertIsNotNone(made_up.exception.idempotency_key)
+        self.assertEqual(self.http.requests[0].headers["Idempotency-Key"], made_up.exception.idempotency_key)
+        self.assertEqual("order-1042", given.exception.idempotency_key)
+        self.assertNotIn("Idempotency-Key", self.http.requests[2].headers)
+        self.assertIsNone(without.exception.idempotency_key)
 
     def test_a_conflict_over_an_objects_state_was_not_replayed(self) -> None:
         self.http.json({"message": "Only a pending charge can be canceled."}, 409)

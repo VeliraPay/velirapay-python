@@ -213,6 +213,21 @@ class ErrorsTest(unittest.TestCase):
         self.assertEqual(429, restored.status)
         self.assertEqual(42, restored.retry_after())
 
+    def test_the_idempotency_key_of_a_conflict_or_a_connection_error_survives_pickling(self) -> None:
+        response = ApiResponse(409, {"Idempotent-Replayed": "true"}, '{"message":"Already used."}')
+        conflict = pickle.loads(pickle.dumps(ConflictError("Already used.", response, "order-1042")))
+        connection = pickle.loads(pickle.dumps(ApiConnectionError("Could not reach the VeliraPay API.", "order-1042")))
+
+        self.assertIsInstance(conflict, ConflictError)
+        self.assertEqual("Already used.", str(conflict))
+        self.assertTrue(conflict.was_replayed())
+        self.assertEqual("order-1042", conflict.idempotency_key)
+        self.assertIsInstance(connection, ApiConnectionError)
+        self.assertEqual("Could not reach the VeliraPay API.", str(connection))
+        self.assertEqual("order-1042", connection.idempotency_key)
+        self.assertIsNone(ConflictError("Already used.", response).idempotency_key)
+        self.assertIsNone(ApiConnectionError("Could not reach the VeliraPay API.").idempotency_key)
+
 
 if __name__ == "__main__":
     unittest.main()

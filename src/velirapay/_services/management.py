@@ -84,8 +84,13 @@ class ApiKeyService(Service):
         return ApiKey(self._request("PATCH", path("/v1/api-keys/%s", id), params, idempotency_key))
 
     def revoke(self, id: str, *, idempotency_key: str | None = None) -> None:
-        """Revoke a key, which is refused from its next request."""
-        self._respond("DELETE", path("/v1/api-keys/%s", id), None, idempotency_key)
+        """Revoke a key, which is refused from its next request.
+
+        A retry under the same idempotency key, such as one after a lost answer, is answered with a ConflictError whose
+        was_replayed() is true, since the API never keeps this answer: the earlier request revoked the key, so this returns
+        as usual rather than raising it.
+        """
+        self._delete_never_replayed(path("/v1/api-keys/%s", id), idempotency_key)
 
 
 class MemberService(Service):
@@ -106,8 +111,13 @@ class MemberService(Service):
         return Member(self._request("PATCH", path("/v1/members/%s", id), params, idempotency_key))
 
     def remove(self, id: str, *, idempotency_key: str | None = None) -> None:
-        """Remove a member, which also revokes the API keys that act for them, switches off the webhook endpoints they set up and withdraws the invitations they sent. An owner is never removed this way."""
-        self._respond("DELETE", path("/v1/members/%s", id), None, idempotency_key)
+        """Remove a member, which also revokes the API keys that act for them, switches off the webhook endpoints they set up and withdraws the invitations they sent. An owner is never removed this way.
+
+        A retry under the same idempotency key, such as one after a lost answer, is answered with a ConflictError whose
+        was_replayed() is true, since the API never keeps this answer: the earlier request removed the member, so this
+        returns as usual rather than raising it.
+        """
+        self._delete_never_replayed(path("/v1/members/%s", id), idempotency_key)
 
 
 class InvitationService(Service):
