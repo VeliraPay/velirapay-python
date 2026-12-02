@@ -2,7 +2,7 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 0.2.12 - 2026-12-02
 
 - `api_keys.revoke()` and `members.remove()` return as usual when a retry under the same idempotency key is answered with a `ConflictError` whose `was_replayed()` is true, since that means the earlier attempt went through; `api_keys.update()` and `members.update()` still raise it.
 - `ConflictError` and `ApiConnectionError` gain `idempotency_key`, the key the request was sent with, given or made up by the library, so a caller can repeat it under the same key; it is `None` when the request carried none, such as a read.
