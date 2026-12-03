@@ -248,9 +248,10 @@ class PaymentLinkUpdateParams(_PaymentLinkOptions, total=False):
 
 
 class PaymentLinkListParams(PageParams, total=False):
-    """Which payment links to list."""
+    """Which payment links to list. accepting_payments is True for only the links a customer can pay on right now, False for only those that cannot: archived, past expires_at or at max_payments."""
 
     status: PaymentLinkStatus | str
+    accepting_payments: bool
     search: str
 
 

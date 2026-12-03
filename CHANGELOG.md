@@ -2,6 +2,11 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- `payment_links.list()` takes `accepting_payments`: `True` for only the links a customer can pay on right now, `False` for only those that cannot (archived, past `expires_at` or at `max_payments`).
+- `overview.active_payment_links` now counts only the links a customer can pay on right now, as its docstring already said: the API counted every link with the status active.
+
 ## 0.2.12 - 2026-12-02
 
 - `api_keys.revoke()` and `members.remove()` return as usual when a retry under the same idempotency key is answered with a `ConflictError` whose `was_replayed()` is true, since that means the earlier attempt went through; `api_keys.update()` and `members.update()` still raise it.
