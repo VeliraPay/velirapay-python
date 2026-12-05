@@ -513,7 +513,7 @@ payments = velirapay.events.list({"type": EventType.CHARGE_PAYMENT_DETECTED})
 event = velirapay.events.retrieve("9b1f7a3e-2c4d-4e8f-a6b0-1d2c3e4f5a6b")
 event.is_type(EventType.CHARGE_PAID)
 event.details  # what was recorded, such as the amount and txid of a payment or a refund
-event.charge   # the charge as it is now, without its timeline
+event.charge   # the charge as it stood when the event happened, without its timeline
 ```
 
 ## Webhooks
@@ -1022,6 +1022,7 @@ Keys starting with `vp_test_` work in test mode: charges are paid with test coin
 velirapay.is_test_mode()  # read from the key's prefix
 
 # Pay a test charge without any coins: it becomes paid, and the webhooks go out as for a real payment.
+# On a test charge that expired or was canceled, the payment arrives late and waits for charges.accept(). An amount with more decimal places than the coin has is refused.
 velirapay.charges.simulate("k3v9x2m7q8wz")
 velirapay.charges.simulate("k3v9x2m7q8wz", {"amount": "0.001"})  # less than is due, to try an underpayment
 ```

@@ -37,14 +37,14 @@ class Event(ApiResource):
 
     @property
     def charge(self) -> Charge | None:
-        """The charge the event is about, as it is now, without its timeline."""
+        """The charge the event is about, as it stood when the event happened (as it is now for events recorded before the API kept snapshots), without its timeline."""
         charge = record(self._attributes, "charge")
 
         return None if charge is None else Charge(charge)
 
     @property
     def invoice(self) -> Invoice | None:
-        """The invoice the event is about."""
+        """The invoice the event is about, as it stood when the event happened (as it is now for events recorded before the API kept snapshots)."""
         invoice = record(self._attributes, "invoice")
 
         return None if invoice is None else Invoice(invoice)

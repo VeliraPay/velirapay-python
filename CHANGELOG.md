@@ -6,6 +6,10 @@ All notable changes to this library are documented here. It follows [Semantic Ve
 
 - `payment_links.list()` takes `accepting_payments`: `True` for only the links a customer can pay on right now, `False` for only those that cannot (archived, past `expires_at` or at `max_payments`).
 - `overview.active_payment_links` now counts only the links a customer can pay on right now, as its docstring already said: the API counted every link with the status active.
+- `events.list()` and `events.retrieve()` give an event's charge or invoice as it stood when the event happened, as its webhook did, for events recorded once the API keeps snapshots; older events, and the rare one whose snapshot could not be written, still give it as it is now. Nothing changes in the library.
+- The API refuses an `expires_at` (coupons, payment links, invoices) that is not written as ISO 8601, such as `05/12/2027`, which it read as 12 May 2027, and a `created_from` or `created_to` such as `2026-12-5`. Dates the library writes from a date object were ISO 8601 already, so only a date passed as such a string is affected.
+- `charges.simulate()` on a test charge that expired or was canceled records a late payment, announced with `charge.late_payment` and held for `charges.accept()`, and an amount with more decimal places than the coin has is refused with a validation error.
+- `charges.create()` with a `coupon` that cannot be used for the payment is refused with the reason: no coupon has that code in the mode, it is switched off, or it would take the payment under the lowest price, where the API said only that the code was not valid. A customer at checkout still hears only that. On a payment link with `max_payments`, a charge awaiting payment, or underpaid and waiting for you, holds one of its places, so a new charge is refused with a validation error on `payment_link` while every place is paid or held, until a held charge expires or is canceled.
 
 ## 0.2.12 - 2026-12-02
 

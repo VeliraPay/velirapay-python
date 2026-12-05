@@ -137,7 +137,7 @@ class ChargeService(Service):
         return Charge(self._request("POST", path("/v1/charges/%s/accept", id), None, idempotency_key))
 
     def simulate(self, id: str, params: SimulateParams | None = None, *, idempotency_key: str | None = None) -> Charge:
-        """Pay a test-mode charge without coins, in full or by a chosen amount in the charge's coin."""
+        """Pay a test-mode charge without coins, in full or by a chosen amount in the charge's coin, with no more decimal places than the coin has. On a charge that expired or was canceled, the payment arrives late, held for accept()."""
         body = amounts(params, "amount") if params else None
 
         return Charge(self._request("POST", path("/v1/charges/%s/simulate", id), body, idempotency_key))
