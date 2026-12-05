@@ -853,7 +853,7 @@ from velirapay import Asset
 
 payment = velirapay.billing.start_pro_payment({"asset": Asset.BTC})  # with a live key
 payment.checkout_url  # where to pay a month of Pro
-payment.started       # False when a payment in that coin was already waiting
+payment.started       # False when it answers with a payment already waiting: in that coin, or in its own once something was sent to it
 ```
 
 Paying for Pro needs `billing:write`, which full access includes.

@@ -347,5 +347,3 @@ class ActivityAction(StrEnum):
     PERSONAL_DATA_EXPORTED = "auth.data_exported"
     CLAUDE_LINKED = "claude.linked"
     CLAUDE_UNLINKED = "claude.unlinked"
-    ACCOUNTING_CONNECTED = "accounting.connected"
-    ACCOUNTING_DISCONNECTED = "accounting.disconnected"

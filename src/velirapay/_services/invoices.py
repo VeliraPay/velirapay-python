@@ -50,5 +50,5 @@ class InvoiceService(Service):
         return Invoice(self._request("POST", path("/v1/invoices/%s/send", id), None, idempotency_key))
 
     def void(self, id: str, *, idempotency_key: str | None = None) -> Invoice:
-        """Void an open invoice so it can no longer be paid. One that is not open, or has an underpaid charge or a transfer still confirming, raises a ConflictError."""
+        """Void an open invoice so it can no longer be paid. One that is not open, or has a paid or underpaid charge or a transfer still confirming, raises a ConflictError."""
         return Invoice(self._request("POST", path("/v1/invoices/%s/void", id), None, idempotency_key))

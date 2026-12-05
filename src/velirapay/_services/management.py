@@ -148,7 +148,11 @@ class BillingService(Service):
     __slots__ = ()
 
     def start_pro_payment(self, params: ProPaymentParams, *, idempotency_key: str | None = None) -> ProPayment:
-        """Start paying for a month of Pro in a coin, answering with the checkout to pay it on, or with the payment already waiting in that coin."""
+        """Start paying for a month of Pro in a coin, answering with the checkout to pay it on, or with the payment already waiting in that coin.
+
+        One waiting in another coin is replaced only while nothing was sent to it; once something was, it is answered instead,
+        in its own coin, so read asset and asset_amount from the answer.
+        """
         response = self._respond("POST", "/v1/billing/pro", params, idempotency_key)
 
         return ProPayment(data(response), meta(response))
