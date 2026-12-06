@@ -11,7 +11,7 @@
     "accepted": true,
     "currency": "USD",
     "exchange_rate": "60000",
-    "minimum_amount": "0.00006546",
-    "minimum_price": "3.93",
+    "minimum_amount": "0.00006666",
+    "minimum_price": "4.00",
     "network_surcharge": null
 }
