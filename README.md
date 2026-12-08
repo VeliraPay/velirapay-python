@@ -184,7 +184,7 @@ velirapay.charges.cancel("k3v9x2m7q8wz")
 
 `send()` needs a customer email and only works while the charge is pending, or it raises a `ConflictError`. Creating a charge with `send_email` but no customer email raises a `ValidationError` on `customer_email` and creates nothing. A charge can be emailed once every 10 minutes, and the emails count towards the limits under [Invoices](#invoices). In test mode, charge emails can only go to members of your account.
 
-`asset` takes an `Asset` member or its value, such as `"BTC"`. The enum lists every coin the API knows, but not all of them can be paid in at any given time: a coin is only offered while VeliraPay can also pay it out, and a network can be switched off. `account.accepted_assets` lists the coins your account takes right now ([Your account](#your-account)); a charge in any other coin raises a `ValidationError`. The coins of BNB Chain, Base, Arbitrum One and Polygon can only be used with a live key.
+`asset` takes an `Asset` member or its value, such as `"BTC"`. The enum lists every coin the API knows, but not all of them can be paid in at any given time: a coin is only offered while VeliraPay can also pay it out, and a network can be switched off. `account.accepted_assets` lists the coins your account takes right now ([Your account](#your-account)); a charge in any other coin raises a `ValidationError`. The coins of BNB Chain, Base, Arbitrum One, Polygon and Zcash can only be used with a live key.
 
 `charge.processing_terms` holds the terms fixed when the charge was quoted, as a `ProcessingTerms`: `percent`, the processing fee in percent of what is paid, leaving out any network surcharge, such as `"1.75"`, and `max_forwarding_percent`, the most passing the payment on to you may cost, in percent of your share after the fee, an `int` such as `10`. It is `None` for older charges and for VeliraPay's own billing.
 
@@ -940,7 +940,7 @@ Every set of values the API uses is an enum, and each member is also a `str`, so
 | `EventType` | The events webhooks and the events API report, such as `charge.paid` |
 | `WebhookDeliveryStatus` | `pending`, `succeeded`, `failed` |
 | `Currency` | `USD`, `EUR`, `GBP`, `CAD`, `AUD`, `CHF`, `TRY` |
-| `AddressNetwork` | The network families of payout addresses: `bitcoin`, `litecoin`, `dogecoin`, `bitcoincash`, `evm`, `bsc`, `base`, `arbitrum`, `polygon`, `tron`, `monero`, `solana` |
+| `AddressNetwork` | The network families of payout addresses: `bitcoin`, `litecoin`, `dogecoin`, `bitcoincash`, `zcash`, `evm`, `bsc`, `base`, `arbitrum`, `polygon`, `tron`, `monero`, `solana` |
 | `MemberRole` | `owner`, `admin`, `finance`, `support`, `viewer` |
 | `ApiKeyPermission` | What a restricted API key may do, such as `charges:read` |
 | `ActivityAction` | What the activity log records, such as `api_key.created` |
@@ -1044,7 +1044,7 @@ velirapay.charges.simulate("k3v9x2m7q8wz")
 velirapay.charges.simulate("k3v9x2m7q8wz", {"amount": "0.001"})  # less than is due, to try an underpayment
 ```
 
-BNB Chain, Base, Arbitrum One and Polygon have no test mode, so their coins can only be used with a live key.
+BNB Chain, Base, Arbitrum One, Polygon and Zcash have no test mode, so their coins can only be used with a live key.
 
 Every key starts with `vp_live_` or `vp_test_`, and the client raises an `InvalidArgumentError` for any other, which the API would refuse.
 

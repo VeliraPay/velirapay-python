@@ -32,8 +32,8 @@ class EnumTest(unittest.TestCase):
             (
                 AddressNetwork,
                 [
-                    "bitcoin", "litecoin", "dogecoin", "bitcoincash", "evm", "bsc", "base", "arbitrum", "polygon",
-                    "tron", "monero", "solana",
+                    "bitcoin", "litecoin", "dogecoin", "bitcoincash", "zcash", "evm", "bsc", "base", "arbitrum",
+                    "polygon", "tron", "monero", "solana",
                 ],
             ),
             (CheckoutAppearance, ["auto", "light", "dark"]),

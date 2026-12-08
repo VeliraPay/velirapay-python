@@ -2,6 +2,10 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- Added `Asset.ZEC` (Zcash, transparent addresses, live mode only) and the `zcash` payout-address network (`AddressNetwork.ZCASH`).
+
 ## 0.2.13 - 2026-12-08
 
 - `payment_links.list()` takes `accepting_payments`: `True` for only the links a customer can pay on right now, `False` for only those that cannot (archived, past `expires_at` or at `max_payments`).
