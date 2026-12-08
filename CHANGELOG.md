@@ -2,7 +2,7 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 0.2.14 - 2026-12-08
 
 - Added `Asset.ZEC` (Zcash, transparent addresses, live mode only) and the `zcash` payout-address network (`AddressNetwork.ZCASH`).
 
