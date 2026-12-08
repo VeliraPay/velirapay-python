@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from .._enums import AccountType, BusinessType, Industry, Mode, MonthlyVolume, PlanName
+from .._enums import AccountType, BusinessType, FeePayer, Industry, Mode, MonthlyVolume, PlanName
 from ._base import (
     ApiResource,
     boolean,
@@ -46,6 +46,9 @@ class AccountCheckout:
 
     hide_powered_by: bool
     """Whether "Powered by VeliraPay" is left off the checkout and invoices, on Pro."""
+
+    processing_fee_paid_by: str = FeePayer.MERCHANT.value
+    """Who pays the processing fee when a charge, payment link or invoice does not say, one of the FeePayer values: "merchant" or "customer", who then has it added on top of the price."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -169,7 +172,7 @@ class Account(ApiResource):
 
     @property
     def checkout(self) -> AccountCheckout | None:
-        """The checkout's appearance, coin order, default coin and defaults."""
+        """The checkout's appearance, coin order, default coin and defaults, among them who pays the processing fee."""
         checkout = record(self._attributes, "checkout")
 
         if checkout is None:
@@ -183,6 +186,7 @@ class Account(ApiResource):
             cancel_url=nullable_string(checkout, "cancel_url"),
             success_message=nullable_string(checkout, "success_message"),
             hide_powered_by=boolean(checkout, "hide_powered_by"),
+            processing_fee_paid_by=string(checkout, "processing_fee_paid_by", FeePayer.MERCHANT.value),
         )
 
     @property

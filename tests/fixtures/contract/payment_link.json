@@ -18,6 +18,7 @@
     "collect_name": true,
     "require_email": true,
     "collect_billing_details": true,
+    "processing_fee_paid_by": "customer",
     "custom_fields": [
         {
             "label": "Username",

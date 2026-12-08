@@ -126,7 +126,7 @@ Without `currency`, prices are in your account's default currency. The list is n
 
 No charge, payment link or invoice asks for less than the lowest price of its currency, about half a dollar: 0.50 in USD, EUR, GBP and CHF, 0.70 in CAD, 0.80 in AUD and 25.00 in TRY. A few coins start higher: USDT and USDC on Ethereum at 10 of the token, because paying one out costs enough in gas that a smaller payment would leave you with little. A coin's minimum is in the coin, so `minimum_price` moves a little with the market: leave some room. `charges.create()` raises a `ValidationError` on `amount` below the lowest price, and on `asset` below a coin's minimum.
 
-A coin with a `network_surcharge`, such as USDT on Tron, asks the customer for that much more than the price, to pay for passing the payment on, so tell them before they choose it. VeliraPay keeps it: it is not part of your payout, and no refund can include it. A charge in such a coin counts it in `asset_amount` and gives it again as `charge.network_surcharge`.
+A coin with a `network_surcharge`, such as USDT on Tron, asks the customer for that much more than the price, to pay for passing the payment on, so tell them before they choose it. VeliraPay keeps it: it is not part of your payout, and no refund can include it. A charge in such a coin counts it in `asset_amount` and gives it again as `charge.network_surcharge`. A processing fee the customer pays is counted in `asset_amount` the same way, given again as `charge.processing_surcharge` ([Charges](#charges)), and no refund can include it either.
 
 ## Charges
 
@@ -188,6 +188,20 @@ velirapay.charges.cancel("k3v9x2m7q8wz")
 
 `charge.processing_terms` holds the terms fixed when the charge was quoted, as a `ProcessingTerms`: `percent`, the processing fee in percent of what is paid, leaving out any network surcharge, such as `"1.75"`, and `max_forwarding_percent`, the most passing the payment on to you may cost, in percent of your share after the fee, an `int` such as `10`. It is `None` for older charges and for VeliraPay's own billing.
 
+You pay the processing fee unless you say otherwise: it is taken from what arrives, at the rate in `processing_terms`. Pass `processing_fee_paid_by` as `FeePayer.CUSTOMER` (or `"customer"`), or set it on a payment link, an invoice or your account's checkout (`account.update({"checkout": {"processing_fee_paid_by": FeePayer.CUSTOMER}})`), to have the customer pay it on top of the price: the charge then asks for the smallest amount that leaves you the whole price once the fee is taken, counts the difference in `asset_amount` and gives it again as `charge.processing_surcharge`, and `fiat_amount` stays your price. Left out or `None`, the payment link's choice or else your account's default applies. `charge.processing_fee_paid_by` says who pays it on that charge, `"merchant"` or `"customer"`, fixed when the charge was made, and `processing_surcharge` is `None` while you pay it.
+
+```python
+from velirapay import FeePayer
+
+charge = velirapay.charges.create(
+    {"amount": "150.00", "currency": "USD", "asset": "BTC", "processing_fee_paid_by": FeePayer.CUSTOMER}
+)
+
+charge.processing_fee_paid_by  # "customer"
+charge.fiat_amount             # "150.00", still your price
+charge.processing_surcharge    # what of asset_amount the fee adds on top, in the coin
+```
+
 `metadata` holds up to 20 keys of at most 40 characters each. Values are strings, numbers, booleans or `None`, and a string is at most 500 characters.
 
 The accounts of one owner can create 300 charges in each mode within 30 minutes, through the API, the MCP server and the dashboard together, and 30 until one of them has been paid in live mode. Canceled charges count, paid live ones do not, and payments customers start on the hosted checkout are not counted. Past that, `create()` raises a `RateLimitError` whose `retry_after()` says how many seconds to wait.
@@ -239,7 +253,7 @@ velirapay.charges.accept("k3v9x2m7q8wz")
 velirapay.charges.record_refund("k3v9x2m7q8wz", {"amount": "0.0005", "txid": "7d1c5e9a…", "reason": "Returned item"})
 ```
 
-`accept()` raises a `ConflictError` while a payment to an underpaid charge is still confirming, and for a charge that is neither underpaid nor late. VeliraPay never sends money back on its own: `record_refund()` records a refund you made yourself, and tells the customer by email when the charge has their address. An underpaid charge or a late payment has to be accepted before it can be refunded, and the network surcharge never can be.
+`accept()` raises a `ConflictError` while a payment to an underpaid charge is still confirming, and for a charge that is neither underpaid nor late. VeliraPay never sends money back on its own: `record_refund()` records a refund you made yourself, and tells the customer by email when the charge has their address. An underpaid charge or a late payment has to be accepted before it can be refunded, and neither the network surcharge nor a processing fee the customer paid ever can be.
 
 TRX and USDT on Tron (`USDT_TRON`) share deposit addresses. When a charge in one of them closes, expired or canceled, with nothing of its own coin while the other arrived at its address, VeliraPay quotes it again in the coin that arrived: `asset`, `asset_amount`, `exchange_rate` and `network_surcharge` then describe that coin, `fiat_amount` stays the same, and `charge.switched_from` keeps the first quote as an `OriginalQuote`. The transfer waits as a late payment, announced with `charge.late_payment`, for you to accept, and `charge.paid` and what follows it are in the new coin. A charge switches at most once, and `switched_from` is `None` for every other charge, so read the coin from each charge you get rather than remembering the one you created it with.
 
@@ -345,7 +359,7 @@ invoice.amount    # "1305.00", what the customer is charged
 
 An invoice names its customer by `customer_name`, `customer_email` or both. A name alone, such as the buyer's username on your site, is enough, and `customer_email` then reads back as `None`, as `customer_name` does for an email alone. Leaving out both raises a `ValidationError` on `customer_name` and creates nothing. Without a `customer_email` an invoice cannot be emailed: `create()` with `send_email` raises a `ValidationError` on `customer_email` and creates nothing, and `send()` raises the same.
 
-`expires_at`, a `datetime`, a `date` or an ISO 8601 string, is when the invoice stops taking new payments; without it, the invoice stays open until it is paid or voided. A payment the customer already started can still be finished in its coin, but `send()` raises a `ConflictError` once the invoice has expired. An invoice still unpaid once it has closed, with no payment under way, is voided on its own: its `status` becomes `"void"`, `voided_at` is set and `invoice.voided` is sent. `success_message` is what the customer is told once they have paid; left out, your account's own message applies.
+`expires_at`, a `datetime`, a `date` or an ISO 8601 string, is when the invoice stops taking new payments; without it, the invoice stays open until it is paid or voided. A payment the customer already started can still be finished in its coin, but `send()` raises a `ConflictError` once the invoice has expired. An invoice still unpaid once it has closed, with no payment under way, is voided on its own: its `status` becomes `"void"`, `voided_at` is set and `invoice.voided` is sent. `success_message` is what the customer is told once they have paid; left out, your account's own message applies. `processing_fee_paid_by`, `"customer"` or `"merchant"`, says who pays the processing fee once the customer picks a coin, the customer having it added on top of the total ([Charges](#charges)); `None`, as `invoice.processing_fee_paid_by` reads when it was not set, follows your account's default as it is when the customer pays.
 
 An invoice can be emailed once every 10 minutes, and an account can send 100 emails to customers an hour, 10 until one of its owner's accounts has been paid in live mode: invoices, charges emailed to their customers and refund notices together, shared with the other accounts its owner owns. Past either limit, `send()` raises a `RateLimitError` whose `retry_after()` says how many seconds to wait, and `create()` with `send_email` raises it and creates nothing. In test mode, invoices are only emailed to members of your account: anyone else is refused with a `ValidationError` on `customer_email`, by `send()` as by `create()` with `send_email`.
 
@@ -392,6 +406,8 @@ existing = velirapay.payment_links.list({"status": PaymentLinkStatus.ACTIVE, "se
 ```
 
 A link asks up to ten questions. Each needs only its `label`; `type` is a `QuestionType` member or its value (short or long text, number, email, phone, link, date, dropdown, checkbox or country) and is short text when left out. A question can also have a `placeholder`, a `help` line, a dropdown's `options`, bounds as strings in `min` and `max` (lengths for text, values for a number, `YYYY-MM-DD` for a date) and, for short text, a regular expression in `pattern` that the whole answer has to match, with `pattern_hint` shown when it does not. `link.custom_fields` reads every setting back as `CheckoutQuestion`s, `None` where a question does not use it. The answers land on the charge as `charge.custom_fields`, each a `CustomFieldAnswer` with its `label`, its `value`, always a string (a ticked checkbox is `"yes"`, a phone number E.164, a country its two-letter code), and the question's `type`.
+
+`processing_fee_paid_by`, `"customer"` or `"merchant"`, says who pays the processing fee on the link's payments, the customer having it added on top of the price ([Charges](#charges)). `None`, as `link.processing_fee_paid_by` reads when it was not set, follows your account's default as it is when each customer pays, and `update(link.id, {"processing_fee_paid_by": None})` puts a link back on it.
 
 ## Coupons
 
@@ -634,7 +650,7 @@ Some things to know:
 - **Fulfil once.** A paid invoice sends both `charge.paid`, for the charge that paid it, and `invoice.paid`. Fulfil on one of them, not both. Before fulfilling on either, check `accepted_at` on the charge that paid, `event.charge` or the paid entry of `event.invoice.charges`. When it is set, you accepted a short or late payment as paid, perhaps only to refund it, so hold the order for a person to decide.
 - **Read the coin from each payload.** A charge's `asset` can change once, when it is quoted again in the coin the customer sent ([Short and late payments](#short-and-late-payments)), so take the coin and its amounts from the charge in each delivery rather than the one you created it with.
 - **Deliveries can arrive out of order.** When the order matters, fetch the current state with `velirapay.charges.retrieve(event.charge.id)` rather than trusting the payload.
-- **Test deliveries.** `webhook_endpoints.test()` and the dashboard's "Send test event" button send a sample `charge.paid` with `event.test` set to `True` and no `event_id`. Its charge is a made-up sample without many of a real one's fields, such as `transactions` and `customer`.
+- **Test deliveries.** `webhook_endpoints.test()` and the dashboard's "Send test event" button send a sample `charge.paid` with `event.test` set to `True` and no `event_id`. Its charge is a made-up sample without many of a real one's fields, such as `transactions` and `customer`, and its `processing_fee_paid_by` reads as `"merchant"`.
 
 `charge.payment_detected` arrives as soon as a transfer to a charge is seen, before it is confirmed: tell the customer, but do not fulfil. It and `charge.late_payment` carry that transfer as `event.transaction` (`txid`, `amount`, `confirmations`, `required_confirmations`, `credited`, `explorer_url`, `seen_at`); for every other event it is `None`.
 
@@ -728,7 +744,7 @@ account.terms_url
 account.refund_policy_url
 account.accepted_assets    # ["BTC", "ETH", …], the coins it takes right now, in the key's mode
 account.mode               # "live" or "test"
-account.checkout           # appearance, coin_order, default_coin, success_url, cancel_url, success_message, hide_powered_by
+account.checkout           # appearance, coin_order, default_coin, success_url, cancel_url, success_message, hide_powered_by, processing_fee_paid_by
 account.invoices           # number_prefix, footer, show_business_details
 account.checkout_locale    # a CheckoutLocale value, or None
 account.invoice_reminders
@@ -932,6 +948,7 @@ Every set of values the API uses is an enum, and each member is also a `str`, so
 | `PlanName` | `free`, `pro` |
 | `AccountType` | `personal`, `organization` |
 | `CheckoutAppearance` | `auto`, `light`, `dark` |
+| `FeePayer` | Who pays the processing fee: `merchant`, `customer` |
 | `CheckoutLocale` | `en`, `fr`, `de`, `es`, `tr`, `pt`, `ru`, `ar` |
 | `BusinessType`, `Industry`, `MonthlyVolume` | An account's business details |
 

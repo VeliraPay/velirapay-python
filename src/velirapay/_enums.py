@@ -241,6 +241,13 @@ class CheckoutAppearance(StrEnum):
     DARK = "dark"
 
 
+class FeePayer(StrEnum):
+    """Who pays VeliraPay's processing fee: MERCHANT has it taken out of what the account is paid, CUSTOMER has it added on top of the price."""
+
+    MERCHANT = "merchant"
+    CUSTOMER = "customer"
+
+
 class WebhookDeliveryStatus(StrEnum):
     """Where a webhook delivery has got to."""
 

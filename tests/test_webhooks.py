@@ -9,6 +9,7 @@ from typing import Any
 from velirapay import (
     CustomFieldAnswer,
     EventType,
+    FeePayer,
     InvalidArgumentError,
     NetworkReserve,
     ProcessingTerms,
@@ -139,6 +140,32 @@ class WebhookTest(unittest.TestCase):
         self.assertEqual("0.300000000000000000", first.exchange_rate)
         self.assertEqual(datetime(2026, 11, 14, 12, 5, 49, tzinfo=UTC), first.switched_at)
 
+    def test_a_delivery_about_a_charge_whose_customer_pays_the_processing_fee_carries_it_untrimmed(self) -> None:
+        delivery = json.loads(payload("legacy_webhook_charge"))
+        delivery["data"]["charge"].update(
+            {
+                "asset_amount": "0.002544530000000000",
+                "processing_surcharge": "0.000044530000000000",
+                "processing_fee_paid_by": "customer",
+            }
+        )
+        raw = json.dumps(delivery)
+
+        charge = Webhook.construct_event(raw, Webhook.signature_header(raw, SECRET), SECRET).charge
+
+        assert charge is not None
+        self.assertEqual(FeePayer.CUSTOMER, charge.processing_fee_paid_by)
+        self.assertEqual("0.000044530000000000", charge.processing_surcharge)
+        self.assertEqual("0.002544530000000000", charge.asset_amount)
+        self.assertEqual("150.00", charge.fiat_amount)
+
+    def test_a_charge_delivery_sent_before_it_said_who_pays_the_processing_fee_reads_it_as_the_merchant(self) -> None:
+        charge = signed("legacy_webhook_charge").charge
+
+        assert charge is not None
+        self.assertEqual(FeePayer.MERCHANT, charge.processing_fee_paid_by)
+        self.assertIsNone(charge.processing_surcharge)
+
     def test_a_payment_detected_delivery_carries_the_transfer_that_was_seen(self) -> None:
         event = signed("legacy_webhook_payment_detected")
 
@@ -264,6 +291,20 @@ class WebhookTest(unittest.TestCase):
         self.assertEqual("10.00", invoice.discount_percent)
         self.assertEqual("180.00", invoice.tax)
         self.assertEqual(["20.00", None], [item.tax_rate for item in invoice.items])
+
+    def test_an_invoice_delivery_says_who_pays_the_processing_fee(self) -> None:
+        delivery = json.loads(payload("legacy_webhook_invoice"))
+        delivery["data"]["invoice"]["processing_fee_paid_by"] = "customer"
+        raw = json.dumps(delivery)
+
+        invoice = Webhook.construct_event(raw, Webhook.signature_header(raw, SECRET), SECRET).invoice
+
+        assert invoice is not None
+        self.assertEqual(FeePayer.CUSTOMER, invoice.processing_fee_paid_by)
+
+        older = signed("legacy_webhook_invoice").invoice
+        assert older is not None
+        self.assertIsNone(older.processing_fee_paid_by)
 
     def test_an_invoice_delivery_without_an_email_or_sent_before_it_carried_everything_reads_as_none(self) -> None:
         delivery = json.loads(payload("legacy_webhook_invoice"))
@@ -449,6 +490,8 @@ class WebhookTest(unittest.TestCase):
         self.assertIsNone(event.event_id)
         assert event.charge is not None
         self.assertEqual("testab12cd34", event.charge.id)
+        self.assertEqual(FeePayer.MERCHANT, event.charge.processing_fee_paid_by)
+        self.assertIsNone(event.charge.processing_surcharge)
 
     def test_the_verification_challenge_is_recognised_and_answered(self) -> None:
         raw = '{"id":"0199f0c2-2b7a-7c0e-9d3a-5e8f1a2b3c4d","event":"webhook.verification","mode":"live","created_at":"2026-10-19T22:00:00.000000Z","data":{"challenge":"c4Lr9xT2mQ7vZ1"}}'

@@ -9,6 +9,7 @@ from velirapay import (
     AccountCheckout,
     AccountInvoices,
     BusinessType,
+    FeePayer,
     Industry,
     InvalidArgumentError,
     MonthlyVolume,
@@ -122,6 +123,26 @@ class AccountTest(unittest.TestCase):
         self.assertEqual("fr", account.checkout_locale)
         self.assertTrue(account.invoice_reminders)
         self.assertTrue(account.api_payout_address_changes)
+
+    def test_who_pays_the_processing_fee_by_default_is_read_and_changed(self) -> None:
+        checkout = {"appearance": "auto", "coin_order": [], "hide_powered_by": False}
+        (
+            self.http.json({"data": {"id": "acme", "checkout": {**checkout, "processing_fee_paid_by": "customer"}}})
+            .json({"data": {"id": "acme", "checkout": checkout}})
+            .json({"data": {"id": "acme", "checkout": {**checkout, "processing_fee_paid_by": "customer"}}})
+        )
+        velirapay = client(self.http)
+
+        account_checkout = velirapay.account.retrieve().checkout
+        assert account_checkout is not None
+        self.assertEqual(FeePayer.CUSTOMER, account_checkout.processing_fee_paid_by)
+
+        older_checkout = velirapay.account.retrieve().checkout
+        assert older_checkout is not None
+        self.assertEqual(FeePayer.MERCHANT, older_checkout.processing_fee_paid_by)
+
+        velirapay.account.update({"checkout": {"processing_fee_paid_by": FeePayer.CUSTOMER}})
+        self.assertEqual({"checkout": {"processing_fee_paid_by": "customer"}}, body(self.http.last_request()))
 
     def test_missing_account_settings_have_safe_defaults(self) -> None:
         self.http.json({"data": {"id": "acme"}})

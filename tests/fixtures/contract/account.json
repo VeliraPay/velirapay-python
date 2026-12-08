@@ -33,6 +33,7 @@
         },
         "checkout": {
             "appearance": "dark",
+            "processing_fee_paid_by": "customer",
             "coin_order": [
                 "BTC",
                 "ETH"

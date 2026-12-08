@@ -4,7 +4,7 @@ import unittest
 from datetime import UTC, date, datetime, timedelta, timezone
 from decimal import Decimal
 
-from velirapay import Invoice, InvoiceCharge, InvoiceStatus
+from velirapay import FeePayer, Invoice, InvoiceCharge, InvoiceStatus
 
 from .support import MockTransport, body, client, fixture, list_response, path_of, query_of
 
@@ -249,6 +249,37 @@ class InvoiceTest(unittest.TestCase):
         self.assertIsNone(invoice.customer_tax_id)
         self.assertIsNone(invoice.customer_address)
         self.assertFalse(invoice.collect_billing_details)
+
+    def test_an_invoice_is_created_with_its_customer_paying_the_processing_fee(self) -> None:
+        self.http.json({"data": {**fixture("legacy_invoice"), "processing_fee_paid_by": "customer"}}, 201)
+
+        invoice = client(self.http).invoices.create(
+            {
+                "customer_email": "grace@example.com",
+                "currency": "USD",
+                "amount": "99.99",
+                "processing_fee_paid_by": FeePayer.CUSTOMER,
+            }
+        )
+
+        self.assertEqual(
+            {
+                "customer_email": "grace@example.com",
+                "currency": "USD",
+                "amount": "99.99",
+                "processing_fee_paid_by": "customer",
+            },
+            body(self.http.last_request()),
+        )
+        self.assertEqual(FeePayer.CUSTOMER, invoice.processing_fee_paid_by)
+
+    def test_an_invoice_that_does_not_say_who_pays_the_processing_fee_reads_it_as_none(self) -> None:
+        older = fixture("legacy_invoice")
+        self.assertNotIn("processing_fee_paid_by", older)
+
+        for label, attributes in (("null", {**older, "processing_fee_paid_by": None}), ("absent", older)):
+            with self.subTest(label):
+                self.assertIsNone(Invoice(attributes).processing_fee_paid_by)
 
     def test_an_invoice_is_read_into_typed_attributes(self) -> None:
         self.http.json({"data": fixture("legacy_invoice")})

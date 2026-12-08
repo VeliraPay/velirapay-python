@@ -21,6 +21,7 @@ from ._enums import (
     CheckoutLocale,
     Currency,
     EventType,
+    FeePayer,
     Industry,
     InvoiceStatus,
     MemberRole,
@@ -96,6 +97,8 @@ class ChargeCreateParams(TypedDict, total=False):
     cancel_url: str | None
     success_message: str | None
     send_email: bool
+    processing_fee_paid_by: FeePayer | str | None
+    """Who pays the processing fee: "customer" has it added on top of the price, given back as processing_surcharge; left out or None, the payment link's choice or else the account's default applies."""
 
 
 class ChargeListParams(PageParams, total=False):
@@ -183,6 +186,8 @@ class InvoiceCreateParams(TypedDict, total=False):
     cancel_url: str | None
     success_message: str | None
     send_email: bool
+    processing_fee_paid_by: FeePayer | str | None
+    """Who pays the processing fee once the customer picks a coin: "customer" has it added on top of the total; None follows the account's default as it is when the customer pays."""
 
 
 class InvoiceListParams(PageParams, total=False):
@@ -229,6 +234,8 @@ class _PaymentLinkOptions(TypedDict, total=False):
     custom_fields: Sequence[CheckoutQuestionParams]
     expires_at: Moment | None
     max_payments: int | None
+    processing_fee_paid_by: FeePayer | str | None
+    """Who pays the processing fee on the link's payments: "customer" has it added on top of the price; None follows the account's default as it is when each customer pays, and on update puts the link back on it."""
 
 
 class PaymentLinkCreateParams(_PaymentLinkOptions):
@@ -403,6 +410,8 @@ class AccountCheckoutParams(TypedDict, total=False):
     cancel_url: str | None
     success_message: str | None
     hide_powered_by: bool
+    processing_fee_paid_by: FeePayer | str
+    """Who pays the processing fee when a charge, payment link or invoice does not say: "merchant" or "customer"."""
 
 
 class AccountInvoicesParams(TypedDict, total=False):

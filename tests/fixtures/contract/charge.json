@@ -12,6 +12,8 @@
     "asset": "BTC",
     "asset_amount": "0.002",
     "network_surcharge": "0.00001",
+    "processing_surcharge": "0.000005",
+    "processing_fee_paid_by": "customer",
     "processing_terms": {
         "percent": "0.25",
         "max_forwarding_percent": 10

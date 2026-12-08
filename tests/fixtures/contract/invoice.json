@@ -17,6 +17,7 @@
         "country": "GB"
     },
     "collect_billing_details": true,
+    "processing_fee_paid_by": "customer",
     "memo": "Thank you for your business.",
     "amount": "207.00",
     "currency": "USD",

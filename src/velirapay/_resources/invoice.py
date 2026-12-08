@@ -98,6 +98,11 @@ class Invoice(ApiResource):
         return boolean(self._attributes, "collect_billing_details")
 
     @property
+    def processing_fee_paid_by(self) -> str | None:
+        """Who pays the processing fee once the customer picks a coin, one of the FeePayer values: "merchant" or "customer", who has it added on top of the total; None follows the account's default (account.checkout.processing_fee_paid_by) as it is when the customer pays."""
+        return nullable_string(self._attributes, "processing_fee_paid_by")
+
+    @property
     def memo(self) -> str | None:
         """A note shown on the invoice."""
         return nullable_string(self._attributes, "memo")

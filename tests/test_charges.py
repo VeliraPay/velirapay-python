@@ -13,6 +13,7 @@ from velirapay import (
     ChargeStatus,
     ChargeTimelineEntry,
     CustomFieldAnswer,
+    FeePayer,
     InvalidArgumentError,
     OriginalQuote,
     ProcessingTerms,
@@ -205,6 +206,57 @@ class ChargeTest(unittest.TestCase):
         self.assertEqual(Asset.USDT_TRON, charge.asset)
         self.assertEqual("152.5", charge.asset_amount)
         self.assertEqual("2.5", charge.network_surcharge)
+
+    def test_a_charge_reads_the_processing_fee_the_customer_pays_on_top_of_the_price(self) -> None:
+        self.http.json(
+            {
+                "data": {
+                    **fixture("legacy_charge"),
+                    "asset_amount": "0.00254453",
+                    "processing_surcharge": "0.00004453",
+                    "processing_fee_paid_by": "customer",
+                }
+            }
+        )
+
+        charge = client(self.http).charges.retrieve("k3v9x2m7q8wz")
+
+        self.assertEqual(FeePayer.CUSTOMER, charge.processing_fee_paid_by)
+        self.assertEqual("0.00004453", charge.processing_surcharge)
+        self.assertEqual("0.00254453", charge.asset_amount)
+        self.assertEqual("150.00", charge.fiat_amount)
+        self.assertIsNone(charge.network_surcharge)
+
+    def test_a_charge_that_does_not_say_who_pays_the_processing_fee_reads_it_as_the_merchant(self) -> None:
+        older = fixture("legacy_charge")
+        self.assertNotIn("processing_fee_paid_by", older)
+        self.assertNotIn("processing_surcharge", older)
+        merchant = {**fixture("legacy_charge"), "processing_surcharge": None, "processing_fee_paid_by": "merchant"}
+
+        for label, attributes in (("merchant", merchant), ("absent", older)):
+            with self.subTest(label):
+                charge = Charge(attributes)
+
+                self.assertEqual(FeePayer.MERCHANT, charge.processing_fee_paid_by)
+                self.assertIsNone(charge.processing_surcharge)
+
+    def test_who_pays_the_processing_fee_is_sent_with_a_new_charge(self) -> None:
+        self.http.json({"data": fixture("legacy_charge")}, 201).json({"data": fixture("legacy_charge")}, 201)
+        charges = client(self.http).charges
+
+        charges.create(
+            {"asset": "BTC", "amount": "150.00", "currency": "EUR", "processing_fee_paid_by": FeePayer.CUSTOMER}
+        )
+        self.assertEqual(
+            {"asset": "BTC", "amount": "150.00", "currency": "EUR", "processing_fee_paid_by": "customer"},
+            body(self.http.last_request()),
+        )
+
+        charges.create({"payment_link": "p4n8r2t6y1ua", "asset": "BTC", "processing_fee_paid_by": None})
+        self.assertEqual(
+            b'{"payment_link":"p4n8r2t6y1ua","asset":"BTC","processing_fee_paid_by":null}',
+            self.http.last_request().body,
+        )
 
     def test_a_charge_quoted_again_in_the_coin_that_arrived_keeps_its_first_quote(self) -> None:
         self.http.json(

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from .._enums import ChargeStatus, QuestionType, RefundRequestStatus
+from .._enums import ChargeStatus, FeePayer, QuestionType, RefundRequestStatus
 from ._base import (
     ApiResource,
     boolean,
@@ -122,7 +122,7 @@ class Charge(ApiResource):
 
     @property
     def fiat_amount(self) -> str:
-        """What the customer owes, in fiat."""
+        """What the customer owes, in fiat: the price, before any processing fee they pay on top, see processing_surcharge."""
         return string(self._attributes, "fiat_amount", "0")
 
     @property
@@ -137,13 +137,23 @@ class Charge(ApiResource):
 
     @property
     def asset_amount(self) -> str:
-        """The exact amount of the coin to send, in the charge's current coin."""
+        """The exact amount of the coin to send, in the charge's current coin, with any network surcharge and processing fee the customer pays on top."""
         return string(self._attributes, "asset_amount", "0")
 
     @property
     def network_surcharge(self) -> str | None:
         """What of asset_amount the customer pays on top of the price for the network, which VeliraPay keeps; None for a coin without one."""
         return nullable_string(self._attributes, "network_surcharge")
+
+    @property
+    def processing_surcharge(self) -> str | None:
+        """What of asset_amount the customer pays on top of the price for the processing fee when processing_fee_paid_by is "customer", worked out from the rate in processing_terms so that what is left once the fee is taken is the whole price; None while the merchant pays the fee. It is never refunded."""
+        return nullable_string(self._attributes, "processing_surcharge")
+
+    @property
+    def processing_fee_paid_by(self) -> str:
+        """Who pays the processing fee on this charge, one of the FeePayer values: "merchant" or "customer", fixed when the charge was made from the request's choice, or else its payment link's or invoice's, or else the account's; "merchant" in a payload that leaves it out, such as a test delivery."""
+        return string(self._attributes, "processing_fee_paid_by", FeePayer.MERCHANT.value)
 
     @property
     def processing_terms(self) -> ProcessingTerms | None:

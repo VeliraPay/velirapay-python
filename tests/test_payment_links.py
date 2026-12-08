@@ -3,7 +3,7 @@ from __future__ import annotations
 import unittest
 from datetime import UTC, datetime
 
-from velirapay import Asset, CheckoutQuestion, PaymentLink, PricingType, QuestionType
+from velirapay import Asset, CheckoutQuestion, FeePayer, PaymentLink, PricingType, QuestionType
 
 from .support import MockTransport, body, client, fixture, list_response, path_of, query_of
 
@@ -205,6 +205,33 @@ class PaymentLinkTest(unittest.TestCase):
         del attributes["collect_billing_details"]
 
         self.assertFalse(PaymentLink(attributes).collect_billing_details)
+
+    def test_a_payment_link_has_its_customers_pay_the_processing_fee_when_told_to(self) -> None:
+        self.http.json({"data": {**fixture("payment_link"), "processing_fee_paid_by": "customer"}}, 201)
+        self.http.json({"data": {**fixture("payment_link"), "processing_fee_paid_by": None}})
+
+        links = client(self.http).payment_links
+        link = links.create(
+            {
+                "title": "Pro plan",
+                "pricing_type": PricingType.FIXED,
+                "currency": "USD",
+                "amount": "10.00",
+                "processing_fee_paid_by": FeePayer.CUSTOMER,
+            }
+        )
+        self.assertEqual("customer", body(self.http.last_request())["processing_fee_paid_by"])
+        self.assertEqual(FeePayer.CUSTOMER, link.processing_fee_paid_by)
+
+        updated = links.update("p4n8r2t6y1ua", {"processing_fee_paid_by": None})
+        self.assertEqual(b'{"processing_fee_paid_by":null}', self.http.last_request().body)
+        self.assertIsNone(updated.processing_fee_paid_by)
+
+    def test_a_payment_link_that_does_not_say_who_pays_the_processing_fee_reads_it_as_none(self) -> None:
+        attributes = fixture("payment_link")
+        self.assertNotIn("processing_fee_paid_by", attributes)
+
+        self.assertIsNone(PaymentLink(attributes).processing_fee_paid_by)
 
     def test_a_payment_link_is_archived_and_restored(self) -> None:
         self.http.json({"data": {**fixture("payment_link"), "status": "archived"}}).json(
