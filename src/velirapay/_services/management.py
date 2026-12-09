@@ -80,7 +80,12 @@ class ApiKeyService(Service):
         return ApiKey(self._request("POST", "/v1/api-keys", params, idempotency_key))
 
     def update(self, id: str, params: ApiKeyUpdateParams, *, idempotency_key: str | None = None) -> ApiKey:
-        """Change a key's name, permissions or allowed_ips, only those given; None permissions gives full access and None allowed_ips anywhere."""
+        """Change a key's name, permissions or allowed_ips, only those given; None permissions gives full access and None allowed_ips anywhere.
+
+        A retry under the same idempotency key, such as one after a lost answer, is answered with a ConflictError whose
+        was_replayed() is true, since the API never keeps this answer: the earlier request made the change, so read the
+        key again with list() rather than revoking it or repeating the change.
+        """
         return ApiKey(self._request("PATCH", path("/v1/api-keys/%s", id), params, idempotency_key))
 
     def revoke(self, id: str, *, idempotency_key: str | None = None) -> None:
@@ -107,7 +112,12 @@ class MemberService(Service):
         yield from self.list(params).auto_paging_iterator()
 
     def update(self, id: str, params: MemberUpdateParams, *, idempotency_key: str | None = None) -> Member:
-        """Give a member another role: "admin", "finance", "support" or "viewer". An owner is never changed this way."""
+        """Give a member another role: "admin", "finance", "support" or "viewer". An owner is never changed this way.
+
+        A retry under the same idempotency key, such as one after a lost answer, is answered with a ConflictError whose
+        was_replayed() is true, since the API never keeps this answer: the earlier request changed the role, so read the
+        member again with list() rather than repeating the change.
+        """
         return Member(self._request("PATCH", path("/v1/members/%s", id), params, idempotency_key))
 
     def remove(self, id: str, *, idempotency_key: str | None = None) -> None:

@@ -92,9 +92,10 @@ class NotFoundError(ApiError):
 class ConflictError(ApiError):
     """The object's state does not allow the action, or an idempotency key was reused for a different request or is held by one still being processed (409).
 
-    It is also how the API answers a request repeating the idempotency key of one that succeeded but whose answer carried
-    a secret, which is shown once and not kept: creating an API key or a webhook endpoint, or rotating a signing secret.
-    was_replayed() tells that case apart.
+    It is also how the API answers a request repeating the idempotency key of one that succeeded but whose answer is
+    not kept: one that carried a secret, which is shown once (creating an API key or a webhook endpoint, or rotating a
+    signing secret), or one that changed an API key or a member's role, since who may do so is decided on every request.
+    was_replayed() tells such an answer from the other conflicts.
     """
 
     idempotency_key: str | None
@@ -108,7 +109,15 @@ class ConflictError(ApiError):
         return type(self), (self.message, self.response, self.idempotency_key)
 
     def was_replayed(self) -> bool:
-        """Whether an earlier request with the same idempotency key succeeded, its answer carrying a secret that cannot be shown again: the key or webhook endpoint exists, or the secret was rotated, but the secret is lost."""
+        """Whether an earlier request with the same idempotency key succeeded and its answer was not kept.
+
+        What to do depends on the call. After api_keys.create(), webhook_endpoints.create() or rotate_secret(), the
+        key or webhook endpoint exists, or the secret was rotated, but the secret is lost: list the keys or endpoints,
+        revoke or rotate, and try again under a new idempotency key. After api_keys.update() or members.update(), the
+        change was made, since who may make it is decided on every request: read the key or member again with list(),
+        rather than revoking the key or repeating the change. api_keys.revoke() and members.remove() take such an
+        answer as done and return as usual.
+        """
         return self.response.was_replayed()
 
 

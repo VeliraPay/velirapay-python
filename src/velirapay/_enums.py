@@ -317,6 +317,7 @@ class ActivityAction(StrEnum):
     REFUND_RECORDED = "refund.recorded"
     REFUND_REQUESTED = "refund.requested"
     REFUND_CANCELED = "refund.canceled"
+    REFUND_HASH_RELEASED = "refund.hash_released"
     INVOICE_VOIDED = "invoice.voided"
     PLAN_PAYMENT_STARTED = "plan.payment_started"
     SUBSCRIPTION_CANCELED = "plan.subscription_canceled"

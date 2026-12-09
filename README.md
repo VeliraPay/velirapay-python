@@ -844,7 +844,7 @@ velirapay.api_keys.update(api_key.id, {"allowed_ips": None})  # usable from anyw
 velirapay.api_keys.revoke(api_key.id)
 ```
 
-Reading keys needs the sensitive `api_keys:read` permission and changing them `api_keys:write`. Leaving `permissions` out, or `None`, gives full access, which never includes the sensitive permissions: `activity:read`, `account:write`, `payment_settings:write`, `payout_addresses:write`, `webhook_endpoints:write`, `api_keys:read`, `api_keys:write`, `members:read` and `members:write`. `allowed_ips` takes up to 20 IPv4 or IPv6 addresses or ranges. A key can make or change no key with a permission or an address it does not have itself, nor touch a key that reaches further. An account has up to 10 active keys in each mode, and a key is made in the mode of the one that asks. If the answer to `create()` is lost, see [Retries and idempotency](#retries-and-idempotency).
+Reading keys needs the sensitive `api_keys:read` permission and changing them `api_keys:write`. Leaving `permissions` out, or `None`, gives full access, which never includes the sensitive permissions: `activity:read`, `account:write`, `payment_settings:write`, `payout_addresses:write`, `webhook_endpoints:write`, `api_keys:read`, `api_keys:write`, `members:read` and `members:write`. `allowed_ips` takes up to 20 IPv4 or IPv6 addresses or ranges. A key can make or change no key with a permission or an address it does not have itself, nor touch a key that reaches further. An account has up to 10 active keys in each mode, and a key is made in the mode of the one that asks. If the answer to `create()` is lost, the new key cannot be shown again, while a `ConflictError` whose `was_replayed()` is true from `update()` means the change was made: see [Retries and idempotency](#retries-and-idempotency).
 
 ### Members and invitations
 
@@ -860,7 +860,7 @@ velirapay.members.update("3", {"role": MemberRole.FINANCE})
 velirapay.members.remove("3")  # also revokes the API keys that act for them and switches off their webhook endpoints
 ```
 
-Changing members and invitations needs the sensitive `members:write` permission, and happens in the name of the member the key acts for, whoever made it or last gave it a sensitive permission it did not have. A removal also switches off the webhook endpoints the member set up and withdraws the invitations they sent, and a member can send 10 invitations an hour. An owner's or admin's key invites people and cancels invitations, and only an owner's key changes a role or removes a member. Owners are never changed or removed this way, and nobody is made one: invitations and role changes take `MemberRole.ADMIN`, `FINANCE`, `SUPPORT` or `VIEWER`.
+Changing members and invitations needs the sensitive `members:write` permission, and happens in the name of the member the key acts for, whoever made it or last gave it a sensitive permission it did not have. A removal also switches off the webhook endpoints the member set up and withdraws the invitations they sent, and a member can send 10 invitations an hour. An owner's or admin's key invites people and cancels invitations, and only an owner's key changes a role or removes a member. Owners are never changed or removed this way, and nobody is made one: invitations and role changes take `MemberRole.ADMIN`, `FINANCE`, `SUPPORT` or `VIEWER`. A `ConflictError` whose `was_replayed()` is true from `update()` means the role was changed: see [Retries and idempotency](#retries-and-idempotency).
 
 ### Pro
 
@@ -963,7 +963,7 @@ A failed request raises an error carrying the API's message. They are all import
 | `AuthenticationError` | The API key is missing, wrong or revoked (401). |
 | `PermissionDeniedError` | The API key may not do this (403): a restricted key without the permission the endpoint needs, such as `charges:write`, or a key used from an IP address it does not allow. The message names which. An owner or admin can change the key's permissions and addresses in the dashboard; the key itself stays the same. |
 | `NotFoundError` | The object does not exist, or belongs to the other mode (404). |
-| `ConflictError` | The object cannot make that change (409), such as canceling a charge once a transfer to it has been seen, accepting one that is neither underpaid nor late, paying a live charge by simulation, sending or voiding an invoice that is no longer open, or sending one that has expired. Also an idempotency key used for a different request, or held by a request still being processed, which is [retried](#retries-and-idempotency) for you, and a repeated write whose answer carried a secret, for which `was_replayed()` is true. |
+| `ConflictError` | The object cannot make that change (409), such as canceling a charge once a transfer to it has been seen, accepting one that is neither underpaid nor late, paying a live charge by simulation, sending or voiding an invoice that is no longer open, or sending one that has expired. Also an idempotency key used for a different request, or held by a request still being processed, which is [retried](#retries-and-idempotency) for you, and a repeated write whose answer is never kept, because it carried a secret or changed an API key or a member, for which `was_replayed()` is true. |
 | `ValidationError` | The request has invalid fields (422). `errors()` lists them by field, and `first_error("amount")` gives the first message for one. |
 | `RateLimitError` | Too many requests (429), including an invoice or a charge emailed again within 10 minutes, more than 100 emails to customers an hour, and more than 300 charges created in 30 minutes. `retry_after()` says how many seconds to wait. |
 | `ServerError` | VeliraPay had a problem (5xx), such as no exchange rate being available to create a charge with (503). |
@@ -1029,7 +1029,7 @@ except ConflictError as error:
     ...  # The endpoint was added, but its secret is lost: rotate it.
 ```
 
-Revoking an API key and removing a member are never replayed either, since who may do so is decided on every request: when a retry of `api_keys.revoke()` or `members.remove()` is answered with a `ConflictError` whose `was_replayed()` is true, the earlier attempt went through, so the call returns as usual, while `api_keys.update()` and `members.update()` still raise it.
+Revoking an API key and removing a member are never replayed either, since who may do so is decided on every request: when a retry of `api_keys.revoke()` or `members.remove()` is answered with a `ConflictError` whose `was_replayed()` is true, the earlier attempt went through, so the call returns as usual. Changing a key or a member's role is not replayed for the same reason, and `api_keys.update()` and `members.update()` still raise that `ConflictError`: the change was made, so read the key or the member again with `list()` rather than revoking the key or repeating the change.
 
 ## Test mode
 
