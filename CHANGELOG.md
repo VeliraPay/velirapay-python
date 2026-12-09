@@ -2,6 +2,11 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
+## 0.2.15 - 2026-12-09
+
+- Added `ActivityAction.REFUND_HASH_RELEASED` (`refund.hash_released`), logged when a refund request lets go of the transaction hash it was given because that hash came to stand for a payment, a payout or another refund of the account, so the refund waits for its transfer again.
+- Docstrings and the README say what a replayed conflict from `api_keys.update()` and `members.update()` means: the API keeps no answer to either, since who may make the change is decided on every request, so a retry after a lost answer raises a `ConflictError` whose `was_replayed()` is true. The change was made then, so read the key or the member again with `list()` rather than revoking the key or repeating the change. `ConflictError` and `was_replayed()` say so too. Nothing changes at runtime.
+
 ## 0.2.14 - 2026-12-08
 
 - Added `Asset.ZEC` (Zcash, transparent addresses, live mode only) and the `zcash` payout-address network (`AddressNetwork.ZCASH`).
