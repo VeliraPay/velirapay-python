@@ -2,6 +2,12 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
+## 0.2.16 - 2026-12-13
+
+- Added `charge.payment_request_queued`, which says how the payment email of a charge created with `send_email` went: `True` once the queue has it, `False` when the charge was created but the queue would not take the email, so share the checkout URL or call `charges.send()` with the same id, and `None` when the API gives no outcome, as for a charge created without `send_email`. Queue acceptance does not confirm delivery to the inbox.
+- A raw `request()` whose path already carries a query string keeps it: its parameters are added after the ones in the path, where they used to follow a second `?`.
+- Docstrings and the README follow the API. `invoices.send()` asks for the email, which VeliraPay tries again when the queue cannot take it: `sent_at` stays `None` until the first email enters the queue, and another send answers 429 with `Retry-After` while a retry is pending. The README also says how webhook deliveries are retried, that an endpoint is paused after 15 failed deliveries since its last success, and that requests sent to an endpoint are limited to 10 a minute per key and 30 a minute per account.
+
 ## 0.2.15 - 2026-12-09
 
 - Added `ActivityAction.REFUND_HASH_RELEASED` (`refund.hash_released`), logged when a refund request lets go of the transaction hash it was given because that hash came to stand for a payment, a payout or another refund of the account, so the refund waits for its transfer again.
