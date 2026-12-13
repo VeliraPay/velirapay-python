@@ -148,7 +148,14 @@ class Requester:
         for key, value in (query or {}).items():
             _append_query(pairs, key, value)
 
-        return f"{url}?{urllib.parse.urlencode(pairs, quote_via=urllib.parse.quote)}" if pairs else url
+        if not pairs:
+            return url
+
+        address = urllib.parse.urlsplit(url)
+        separator = "&" if address.query and not address.query.endswith("&") else ""
+        encoded = urllib.parse.urlencode(pairs, quote_via=urllib.parse.quote)
+
+        return address._replace(query=address.query + separator + encoded).geturl()
 
     def _headers(self, has_body: bool, idempotency_key: str | None) -> dict[str, str]:
         """The headers every attempt of a request carries."""

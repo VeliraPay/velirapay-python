@@ -46,7 +46,7 @@ class InvoiceService(Service):
         yield from self.list(params).auto_paging_iterator()
 
     def send(self, id: str, *, idempotency_key: str | None = None) -> Invoice:
-        """Email an open invoice to its customer, as a reminder when it was sent before. One without a customer email raises a ValidationError on customer_email, and one that is no longer open or has expired a ConflictError."""
+        """Request an email for an open invoice, or a reminder if sent before. VeliraPay retries if the queue is unavailable. One without a customer email raises a ValidationError on customer_email, and one that is no longer open or has expired a ConflictError."""
         return Invoice(self._request("POST", path("/v1/invoices/%s/send", id), None, idempotency_key))
 
     def void(self, id: str, *, idempotency_key: str | None = None) -> Invoice:

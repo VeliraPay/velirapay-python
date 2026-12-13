@@ -44,6 +44,7 @@ class ChargeTest(unittest.TestCase):
         )
         self.assertIsInstance(charge, Charge)
         self.assertEqual("k3v9x2m7q8wz", charge.id)
+        self.assertIsNone(charge.payment_request_queued)
 
     def test_a_charge_is_created_with_everything_already_known(self) -> None:
         self.http.json(
@@ -53,6 +54,7 @@ class ChargeTest(unittest.TestCase):
                     "success_url": "https://example.com/orders/1042",
                     "cancel_url": "https://example.com/cart",
                     "success_message": "Thank you.",
+                    "payment_request_queued": False,
                 }
             },
             201,
@@ -74,6 +76,7 @@ class ChargeTest(unittest.TestCase):
         sent = body(self.http.last_request())
         self.assertEqual([{"label": "Company", "value": "Analytical Engines"}], sent["custom_fields"])
         self.assertIs(True, sent["send_email"])
+        self.assertIs(False, charge.payment_request_queued)
         self.assertEqual("https://example.com/orders/1042", charge.success_url)
         self.assertEqual("https://example.com/cart", charge.cancel_url)
         self.assertEqual("Thank you.", charge.success_message)

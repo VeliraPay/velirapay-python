@@ -158,7 +158,7 @@ class Invoice(ApiResource):
 
     @property
     def sent_at(self) -> datetime | None:
-        """When the invoice was emailed."""
+        """When the first invoice email entered the queue. Reminders leave this unchanged."""
         return timestamp(self._attributes, "sent_at")
 
     @property

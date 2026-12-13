@@ -4,6 +4,7 @@ import math
 import platform
 import threading
 import unittest
+import urllib.parse
 from typing import Any
 
 from velirapay import (
@@ -159,6 +160,14 @@ class ClientTest(unittest.TestCase):
         client(self.http, base_url="http://localhost:8000/").charges.retrieve("k3v9x2m7q8wz")
 
         self.assertEqual("http://localhost:8000/v1/charges/k3v9x2m7q8wz", self.http.last_request().url)
+
+    def test_raw_get_requests_keep_the_filter_already_in_the_path_when_adding_a_page(self) -> None:
+        for suffix in ("", "&", "#results"):
+            with self.subTest(suffix=suffix):
+                self.http.json(list_response([]))
+                client(self.http).request("GET", f"/v1/charges?status=paid{suffix}", {"page": 2})
+
+                self.assertEqual("status=paid&page=2", urllib.parse.urlsplit(self.http.last_request().url).query)
 
     def test_raw_requests_send_params_as_the_query_or_the_body(self) -> None:
         self.http.json(list_response([])).json({"data": fixture("legacy_charge")}, 201)

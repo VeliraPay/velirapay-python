@@ -114,7 +114,7 @@ class OverviewAttention:
     """The payouts that wait for a payout address, per coin."""
 
     failing_webhook_endpoints: int
-    """How many active webhook endpoints had a delivery fail in the last 7 days."""
+    """Number of active endpoints responsible for a failed delivery created in the last 7 days, excluding test events."""
 
 
 @dataclass(frozen=True, slots=True)

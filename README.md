@@ -150,7 +150,7 @@ charge = velirapay.charges.create(
         "success_url": "https://example.com/orders/1042",  # a button back once they have paid
         "cancel_url": "https://example.com/cart",  # a link back from the checkout
         "success_message": "Thank you, your licence is on its way.",  # on the page and in the receipt
-        "send_email": True,  # email them the payment page straight away
+        # "send_email": True,  # In test mode, use an account member's email.
     }
 )
 
@@ -158,7 +158,14 @@ charge = velirapay.charges.create(
 charge = velirapay.charges.create({"payment_link": "p4n8r2t6y1ua", "asset": Asset.ETH})
 
 # With one of your coupons: fiat_amount is the lower price, and discount_amount what the coupon took off.
-charge = velirapay.charges.create({"payment_link": "p4n8r2t6y1ua", "asset": Asset.ETH, "coupon": "SPRING10"})
+charge = velirapay.charges.create(
+    {
+        "payment_link": "p4n8r2t6y1ua",
+        "asset": Asset.ETH,
+        "coupon": "SPRING10",
+        "customer": {"email": "ada@example.com"},  # required for a once-per-customer coupon
+    }
+)
 charge.coupon           # "SPRING10"
 charge.discount_amount  # "15.00"
 
@@ -175,14 +182,16 @@ charge.metadata         # {"order_id": "1042"}
 paid = velirapay.charges.list({"status": ChargeStatus.PAID})
 hers = velirapay.charges.list({"search": "ada@example.com", "created_from": date(2026, 10, 1), "asset": Asset.BTC})
 
-# Email the customer the payment page, if you did not pass send_email.
-velirapay.charges.send("k3v9x2m7q8wz")
+# Optional actions on a pending charge. Use an account member's email in test mode.
+# velirapay.charges.send("k3v9x2m7q8wz")
 
 # Only while the charge is pending and no transfer to it has been seen.
-velirapay.charges.cancel("k3v9x2m7q8wz")
+# velirapay.charges.cancel("k3v9x2m7q8wz")
 ```
 
 `send()` needs a customer email and only works while the charge is pending, or it raises a `ConflictError`. Creating a charge with `send_email` but no customer email raises a `ValidationError` on `customer_email` and creates nothing. A charge can be emailed once every 10 minutes, and the emails count towards the limits under [Invoices](#invoices). In test mode, charge emails can only go to members of your account.
+
+If `payment_request_queued` is `False`, the charge was created but the queue rejected the payment email. Share the checkout URL or retry `send()` with the same charge ID. Queue acceptance does not confirm inbox delivery.
 
 `asset` takes an `Asset` member or its value, such as `"BTC"`. The enum lists every coin the API knows, but not all of them can be paid in at any given time: a coin is only offered while VeliraPay can also pay it out, and a network can be switched off. `account.accepted_assets` lists the coins your account takes right now ([Your account](#your-account)); a charge in any other coin raises a `ValidationError`. The coins of BNB Chain, Base, Arbitrum One, Polygon and Zcash can only be used with a live key.
 
@@ -258,6 +267,7 @@ velirapay.charges.record_refund("k3v9x2m7q8wz", {"amount": "0.0005", "txid": "7d
 TRX and USDT on Tron (`USDT_TRON`) share deposit addresses. When a charge in one of them closes, expired or canceled, with nothing of its own coin while the other arrived at its address, VeliraPay quotes it again in the coin that arrived: `asset`, `asset_amount`, `exchange_rate` and `network_surcharge` then describe that coin, `fiat_amount` stays the same, and `charge.switched_from` keeps the first quote as an `OriginalQuote`. The transfer waits as a late payment, announced with `charge.late_payment`, for you to accept, and `charge.paid` and what follows it are in the new coin. A charge switches at most once, and `switched_from` is `None` for every other charge, so read the coin from each charge you get rather than remembering the one you created it with.
 
 ```python
+charge = velirapay.charges.retrieve("k3v9x2m7q8wz")
 first = charge.switched_from
 
 if first is not None:
@@ -320,15 +330,16 @@ invoice = velirapay.invoices.create(
         "expires_at": date.today() + timedelta(days=30),  # a day ends at 23:59:59 UTC
         "success_url": "https://example.com/orders/1042",
         "success_message": "Thank you, your licence is on its way.",  # on the page and in the receipt
-        "send_email": True,
+        # "send_email": True,  # In test mode, use an account member's email.
     }
 )
 
 invoice.number      # "INV-0042"
 invoice.hosted_url  # the page where the customer pays
 
-velirapay.invoices.send(invoice.id)  # email it, or send a reminder
-velirapay.invoices.void(invoice.id)
+# Optional actions on an open invoice. Choose one.
+# velirapay.invoices.send(invoice.id)
+# velirapay.invoices.void(invoice.id)
 
 overdue = velirapay.invoices.list({"overdue": True})
 hers = velirapay.invoices.list({"search": "grace@example.com"})
@@ -360,6 +371,8 @@ invoice.amount    # "1305.00", what the customer is charged
 An invoice names its customer by `customer_name`, `customer_email` or both. A name alone, such as the buyer's username on your site, is enough, and `customer_email` then reads back as `None`, as `customer_name` does for an email alone. Leaving out both raises a `ValidationError` on `customer_name` and creates nothing. Without a `customer_email` an invoice cannot be emailed: `create()` with `send_email` raises a `ValidationError` on `customer_email` and creates nothing, and `send()` raises the same.
 
 `expires_at`, a `datetime`, a `date` or an ISO 8601 string, is when the invoice stops taking new payments; without it, the invoice stays open until it is paid or voided. A payment the customer already started can still be finished in its coin, but `send()` raises a `ConflictError` once the invoice has expired. An invoice still unpaid once it has closed, with no payment under way, is voided on its own: its `status` becomes `"void"`, `voided_at` is set and `invoice.voided` is sent. `success_message` is what the customer is told once they have paid; left out, your account's own message applies. `processing_fee_paid_by`, `"customer"` or `"merchant"`, says who pays the processing fee once the customer picks a coin, the customer having it added on top of the total ([Charges](#charges)); `None`, as `invoice.processing_fee_paid_by` reads when it was not set, follows your account's default as it is when the customer pays.
+
+VeliraPay can accept an email request while the queue is unavailable and retry it automatically. `invoice.sent_at` stays `None` until the first non-reminder email enters the queue. A reminder also triggers `invoice.sent` but leaves that timestamp unchanged. While a retry is pending, another send returns HTTP 429 with `Retry-After`. Check the invoice's email status in the dashboard before resending.
 
 An invoice can be emailed once every 10 minutes, and an account can send 100 emails to customers an hour, 10 until one of its owner's accounts has been paid in live mode: invoices, charges emailed to their customers and refund notices together, shared with the other accounts its owner owns. Past either limit, `send()` raises a `RateLimitError` whose `retry_after()` says how many seconds to wait, and `create()` with `send_email` raises it and creates nothing. In test mode, invoices are only emailed to members of your account: anyone else is refused with a `ValidationError` on `customer_email`, by `send()` as by `create()` with `send_email`.
 
@@ -414,7 +427,7 @@ A link asks up to ten questions. Each needs only its `label`; `type` is a `Quest
 A coupon takes a percentage or a fixed amount off a payment. Customers type its code on the hosted checkout of a payment link, you add it to the link's URL so it is already applied (`https://velirapay.com/pay/p4n8r2t6y1ua?coupon=SPRING10`), or you pass it as `coupon` when you [create a charge](#charges).
 
 ```python
-from datetime import date
+from datetime import date, timedelta
 
 coupon = velirapay.coupons.create(
     {
@@ -423,7 +436,7 @@ coupon = velirapay.coupons.create(
         "max_redemptions": 100,  # an open charge holds a use until it is paid, expires or is canceled
         "once_per_customer": True,  # the customer's email is then required to use it
         "payment_links": ["p4n8r2t6y1ua"],  # empty for every link, and charges made without one
-        "expires_at": date(2026, 12, 31),  # a day ends at 23:59:59 UTC
+        "expires_at": date.today() + timedelta(days=30),  # a day ends at 23:59:59 UTC
     }
 )
 
@@ -479,6 +492,7 @@ summary.mode  # "live" or "test"
 Under the processing terms charges carry (`charge.processing_terms`), your share pays the network costs of forwarding it. When a payout's exact cost is not known as it goes out, such as one in ETH or in TRX, an estimate is set aside from your share first, and `payout.merchant_network_reserve` follows it as a `NetworkReserve`, in the payout's coin:
 
 ```python
+payout = velirapay.payouts.retrieve("k3v9x2m7q8wz")
 reserve = payout.merchant_network_reserve
 
 if reserve is not None:
@@ -645,7 +659,8 @@ Some things to know:
 - **A second signature for a day after a rotation.** For a day after you rotate the signing secret, the `X-VeliraPay-Signature` header carries a `v1` made with the old secret too, so a receiver that still has the old one keeps working. `construct_event()` accepts a delivery whichever `v1` matches.
 - **Signatures expire.** A signature more than 5 minutes from the current time is rejected, which stops an intercepted delivery from being replayed. Change the limit with the `tolerance` argument, in seconds; `0` turns the age check off.
 - **Answer quickly.** A delivery counts as delivered when your endpoint answers with a 2xx status within 15 seconds, so queue slow work. Redirects are not followed, so a 3xx counts as a failure: give the endpoint's final URL.
-- **Failed deliveries are retried.** A delivery is tried 14 times over about 3 days: after 1 minute, 5 minutes, 30 minutes, 1 hour, 2 hours, 4 hours and 8 hours, then every 10 hours. When one runs out of attempts, the account's owners and admins are emailed, at most once a day per endpoint, and an endpoint that fails 15 deliveries in a row is switched off until you switch it back on. The endpoint's delivery log keeps every attempt for 30 days, and can send a delivery again.
+- **VeliraPay makes up to 14 attempts per delivery.** After the first attempt, retries follow in 1 minute, 5 minutes, 30 minutes, 1 hour, 2 hours, 4 hours and 8 hours, then every 10 hours. A test event gets one attempt, even on a paused endpoint.
+- **VeliraPay pauses an endpoint after 15 failed deliveries since its last success.** Test failures, skipped deliveries while paused and failures on VeliraPay's side don't count. Owners and admins get failure alerts at most once a day per endpoint and an extra alert when the endpoint is paused. Once you resume it, use `webhook_endpoints.retry_delivery()` to retry a delivery from the 30-day log. Each manual retry starts a new round of attempts with the same delivery ID.
 - **Skip duplicates by event.** A retried delivery keeps its id (`event.id`, also the `X-VeliraPay-Delivery` header), but each endpoint gets its own copy of an event under its own id. `event.event_id` is the same on every copy and is the event's id in the events API, so `event.event_id or event.id` is the key to remember.
 - **Fulfil once.** A paid invoice sends both `charge.paid`, for the charge that paid it, and `invoice.paid`. Fulfil on one of them, not both. Before fulfilling on either, check `accepted_at` on the charge that paid, `event.charge` or the paid entry of `event.invoice.charges`. When it is set, you accepted a short or late payment as paid, perhaps only to refund it, so hold the order for a person to decide.
 - **Read the coin from each payload.** A charge's `asset` can change once, when it is quoted again in the coin the customer sent ([Short and late payments](#short-and-late-payments)), so take the coin and its amounts from the charge in each delivery rather than the one you created it with.
@@ -727,7 +742,7 @@ velirapay.webhook_endpoints.retry_delivery("12", "9d2e0b8a-6c1f-4e3a-8b7d-5f3a2c
 velirapay.webhook_endpoints.delete("12")
 ```
 
-Adding an endpoint, giving one a new `url`, `verify()`, `test()` and `retry_delivery()` each send the endpoint a request, so together they are limited to 10 a minute per key. Past that the API answers 429: a short wait is [retried](#retries-and-idempotency) for you, and a longer one raises a `RateLimitError` whose `retry_after()` says how many seconds to wait.
+Adding an endpoint, giving one a new `url`, `verify()`, `test()` and `retry_delivery()` each send the endpoint a request, so they share two limits. Each key gets 10 requests a minute. The account gets 30 a minute across all keys, dashboard users and AI apps in both modes combined. The API returns 429 at either limit. A short wait is [retried](#retries-and-idempotency) for you, and a longer one raises a `RateLimitError` whose `retry_after()` says how many seconds to wait.
 
 If the answer to `create()` or `rotate_secret()` is lost, a retry raises a `ConflictError` rather than giving the secret again: see [Retries and idempotency](#retries-and-idempotency) for what to do.
 
@@ -965,7 +980,7 @@ A failed request raises an error carrying the API's message. They are all import
 | `NotFoundError` | The object does not exist, or belongs to the other mode (404). |
 | `ConflictError` | The object cannot make that change (409), such as canceling a charge once a transfer to it has been seen, accepting one that is neither underpaid nor late, paying a live charge by simulation, sending or voiding an invoice that is no longer open, or sending one that has expired. Also an idempotency key used for a different request, or held by a request still being processed, which is [retried](#retries-and-idempotency) for you, and a repeated write whose answer is never kept, because it carried a secret or changed an API key or a member, for which `was_replayed()` is true. |
 | `ValidationError` | The request has invalid fields (422). `errors()` lists them by field, and `first_error("amount")` gives the first message for one. |
-| `RateLimitError` | Too many requests (429), including an invoice or a charge emailed again within 10 minutes, more than 100 emails to customers an hour, and more than 300 charges created in 30 minutes. `retry_after()` says how many seconds to wait. |
+| `RateLimitError` | Too many requests (429), including an invoice or a charge emailed again within 10 minutes, the hourly limit on emails to customers and the limit on new charges. `retry_after()` says how many seconds to wait. |
 | `ServerError` | VeliraPay had a problem (5xx), such as no exchange rate being available to create a charge with (503). |
 | `InvalidRequestError` | Any other 4xx, such as an ASCII `Idempotency-Key` longer than 255 bytes (400), or a redirect, which is not followed. |
 | `UnexpectedResponseError` | A successful answer this library cannot read, such as one that is not JSON. |
@@ -989,6 +1004,8 @@ except ApiError as error:
 ```
 
 ## Retries and idempotency
+
+Each key can make 120 requests a minute. The limit across keys on the same IPv4 address or IPv6 /64 is 600 requests a minute.
 
 Requests that fail with a network error, a rate limit (429) or an outage (502, 503, 504, and Cloudflare's 520 to 524) are tried again up to twice, waiting a little longer each time, or as long as the API's `Retry-After` header asks. A 500 is retried for reads only, since a write may have been carried out. A 409 is retried only when it carries a `Retry-After`: that is the API still working on an earlier request with the same idempotency key, and the retry gets that request's response once it is done. A `Retry-After` longer than `max_retry_after` (10 seconds unless [configured](#configuration) otherwise) is not waited out: the error is raised straight away, and its `retry_after()` says how long to wait.
 
@@ -1051,6 +1068,10 @@ Every key starts with `vp_live_` or `vp_test_`, and the client raises an `Invali
 ## Configuration
 
 ```python
+import os
+
+from velirapay import VeliraPayClient
+
 velirapay = VeliraPayClient(
     os.environ["VELIRAPAY_API_KEY"],
     base_url="https://api.velirapay.com",  # the default

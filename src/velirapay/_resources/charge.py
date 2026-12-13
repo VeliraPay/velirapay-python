@@ -12,6 +12,7 @@ from ._base import (
     boolean,
     integer,
     mapping,
+    nullable_bool,
     nullable_int,
     nullable_string,
     record,
@@ -235,6 +236,11 @@ class Charge(ApiResource):
     def customer_email(self) -> str | None:
         """The customer's email address."""
         return nullable_string(self._attributes, "customer_email")
+
+    @property
+    def payment_request_queued(self) -> bool | None:
+        """Whether the requested payment email was queued, or None when no outcome was returned."""
+        return nullable_bool(self._attributes, "payment_request_queued")
 
     @property
     def customer_name(self) -> str | None:

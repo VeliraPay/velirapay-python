@@ -64,6 +64,7 @@ MODELS: dict[str, Callable[[dict[str, Any]], object]] = {
     "api_key": ApiKey,
     "asset": SupportedAsset,
     "charge": Charge,
+    "charge_created": Charge,
     "coupon": Coupon,
     "event": Event,
     "invitation": Invitation,
@@ -179,6 +180,11 @@ def unread(name: str, document: dict[str, Any], path: FieldPath) -> bool:
 
 
 class ContractTest(unittest.TestCase):
+    def test_a_created_charge_reports_that_its_payment_request_was_queued(self) -> None:
+        charge = Charge(fixture("contract/charge_created"))
+
+        self.assertIs(True, charge.payment_request_queued)
+
     def test_every_field_the_server_sends_reaches_a_typed_property(self) -> None:
         files = sorted((FIXTURES / "contract").glob("*.json"))
         self.assertNotEqual([], files)
