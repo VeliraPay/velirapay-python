@@ -2,6 +2,16 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
+## 0.2.17 - 2026-12-21
+
+- Added `idempotency_key` on `RateLimitError` and `ServerError`, as `ConflictError` and `ApiConnectionError` already had, and on `UnexpectedResponseError`, since a 2xx answer the library could not read may stand for a write that was carried out. A write that timed out and whose retry was refused for its rate, failed on VeliraPay's side or could not be read can be repeated safely with that key, after `retry_after()` seconds when given.
+- A `Decimal` amount keeps its exact value: only trailing zeros past the field's limit are dropped, so `Decimal("49.90") * Decimal("1.20")` goes out as `"59.88"`, and a float of `1e12` or more is sent with every digit it takes to read back as the same number, so its cents are kept.
+- Every attempt of a request sends the same bytes, its body and query written once before the first attempt.
+- `Retry-After` is read only as a number of seconds or an HTTP date in GMT, and a date with the wrong weekday or a day that does not exist is ignored. Dates the API sends are read only when they are ISO 8601 and the day exists, and as `None` otherwise; a moment is given in UTC.
+- A list item that is not a dict, or an answer whose object is empty, raises an `UnexpectedResponseError` rather than being left out. `page.next_page()` returns `None` when the API answers with a page that does not move past the current one.
+- `event.is_live_mode()` is `False` for the sample the dashboard's "Send test event" button and `webhook_endpoints.test()` send, even to a live endpoint, whose `mode` stays `live`.
+- Docstrings and the README follow the API: `charges.send()` and `invoices.send()` answer 409 once a payment is detected on any quote of the invoice, partial and late transfers included, and an invoice's `charges` lists every quote, the same coin possibly more than once.
+
 ## 0.2.16 - 2026-12-13
 
 - Added `charge.payment_request_queued`, which says how the payment email of a charge created with `send_email` went: `True` once the queue has it, `False` when the charge was created but the queue would not take the email, so share the checkout URL or call `charges.send()` with the same id, and `None` when the API gives no outcome, as for a charge created without `send_email`. Queue acceptance does not confirm delivery to the inbox.
