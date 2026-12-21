@@ -42,7 +42,7 @@ class ApiError(VeliraPayError):
 
     @staticmethod
     def from_response(response: ApiResponse, *, idempotency_key: str | None = None) -> ApiError:
-        """Create the error that matches the response's status, a conflict keeping the Idempotency-Key its request was sent with."""
+        """Create the matching error, keeping the request key on conflicts, rate limits and server errors."""
         message = (response.decode() or {}).get("message")
         text = (
             message
@@ -62,9 +62,9 @@ class ApiError(VeliraPayError):
             case 422:
                 return ValidationError(text, response)
             case 429:
-                return RateLimitError(text, response)
+                return RateLimitError(text, response, idempotency_key)
             case status if status >= 500:
-                return ServerError(text, response)
+                return ServerError(text, response, idempotency_key)
             case _:
                 return InvalidRequestError(text, response)
 
@@ -89,14 +89,8 @@ class NotFoundError(ApiError):
     """The object does not exist for this account and mode (404)."""
 
 
-class ConflictError(ApiError):
-    """The object's state does not allow the action, or an idempotency key was reused for a different request or is held by one still being processed (409).
-
-    It is also how the API answers a request repeating the idempotency key of one that succeeded but whose answer is
-    not kept: one that carried a secret, which is shown once (creating an API key or a webhook endpoint, or rotating a
-    signing secret), or one that changed an API key or a member's role, since who may do so is decided on every request.
-    was_replayed() tells such an answer from the other conflicts.
-    """
+class _ApiErrorWithKey(ApiError):
+    """An API error that keeps the key of a write whose outcome may be unknown."""
 
     idempotency_key: str | None
     """The Idempotency-Key the request was sent with, given or made up by the library, or None when it carried none."""
@@ -107,6 +101,16 @@ class ConflictError(ApiError):
 
     def __reduce__(self) -> tuple[Any, ...]:
         return type(self), (self.message, self.response, self.idempotency_key)
+
+
+class ConflictError(_ApiErrorWithKey):
+    """The object's state does not allow the action, or an idempotency key was reused for a different request or is held by one still being processed (409).
+
+    It is also how the API answers a request repeating the idempotency key of one that succeeded but whose answer is
+    not kept: one that carried a secret, which is shown once (creating an API key or a webhook endpoint, or rotating a
+    signing secret), or one that changed an API key or a member's role, since who may do so is decided on every request.
+    was_replayed() tells such an answer from the other conflicts.
+    """
 
     def was_replayed(self) -> bool:
         """Whether an earlier request with the same idempotency key succeeded and its answer was not kept.
@@ -150,11 +154,11 @@ class ValidationError(ApiError):
         return messages[0] if messages else None
 
 
-class RateLimitError(ApiError):
+class RateLimitError(_ApiErrorWithKey):
     """Too many requests were made, or a limit such as emailing an invoice again was reached (429)."""
 
 
-class ServerError(ApiError):
+class ServerError(_ApiErrorWithKey):
     """The API failed to handle the request (5xx)."""
 
 
@@ -164,6 +168,11 @@ class InvalidRequestError(ApiError):
 
 class UnexpectedResponseError(ApiError):
     """The API answered with something this library cannot read."""
+
+    @property
+    def idempotency_key(self) -> str | None:
+        """The request key to reuse if the API already completed the write."""
+        return self.response.idempotency_key
 
 
 class ApiConnectionError(VeliraPayError):

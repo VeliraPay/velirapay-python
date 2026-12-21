@@ -13,6 +13,36 @@ class InvoiceTest(unittest.TestCase):
     def setUp(self) -> None:
         self.http = MockTransport()
 
+    def test_invoice_dates_require_valid_calendar_days_separators_and_offsets(self) -> None:
+        invoice = Invoice(
+            {
+                "due_at": "2026-02-29",
+                "paid_at": "2026-11-20X09:00:00Z",
+                "expires_at": "2026-11-20T09:00:00+05:60",
+                "voided_at": "2026-11-20T24:00:00Z",
+            }
+        )
+
+        self.assertIsNone(invoice.due_at)
+        self.assertIsNone(invoice.paid_at)
+        self.assertIsNone(invoice.expires_at)
+        self.assertIsNone(invoice.voided_at)
+
+    def test_invoice_times_are_returned_in_utc_with_or_without_an_offset(self) -> None:
+        invoice = Invoice(
+            {
+                "due_at": "2028-02-29",
+                "created_at": "2028-02-28 09:00:00",
+                "sent_at": "2028-02-28T15:15:00.123456+05:30",
+            }
+        )
+
+        self.assertEqual(date(2028, 2, 29), invoice.due_at)
+        self.assertEqual(datetime(2028, 2, 28, 9, tzinfo=UTC), invoice.created_at)
+        self.assertEqual(datetime(2028, 2, 28, 9, 45, 0, 123456, tzinfo=UTC), invoice.sent_at)
+        assert invoice.sent_at is not None
+        self.assertIs(UTC, invoice.sent_at.tzinfo)
+
     def test_an_invoice_is_created_with_its_due_date_as_a_day(self) -> None:
         new_york = timezone(timedelta(hours=-4))
 
@@ -126,6 +156,24 @@ class InvoiceTest(unittest.TestCase):
 
         self.assertEqual(
             [{"description": "Consulting", "quantity": "2.5", "unit_amount": "99.9"}],
+            body(self.http.last_request())["items"],
+        )
+
+    def test_decimal_quantities_keep_three_places_and_prices_keep_two(self) -> None:
+        self.http.json({"data": fixture("legacy_invoice")}, 201)
+
+        client(self.http).invoices.create(
+            {
+                "customer_email": "grace@example.com",
+                "currency": "USD",
+                "items": [
+                    {"description": "Consulting", "quantity": Decimal("1.1250"), "unit_amount": Decimal("50.000")}
+                ],
+            }
+        )
+
+        self.assertEqual(
+            [{"description": "Consulting", "quantity": "1.125", "unit_amount": "50.00"}],
             body(self.http.last_request())["items"],
         )
 

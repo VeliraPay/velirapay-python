@@ -79,7 +79,7 @@ def data(response: ApiResponse) -> dict[str, Any]:
     """Read the object under a response's "data" key."""
     value = response.json().get("data")
 
-    if not isinstance(value, dict):
+    if not isinstance(value, dict) or not value:
         raise UnexpectedResponseError("The VeliraPay API answered without the object it was asked for.", response)
 
     return value
@@ -99,20 +99,23 @@ def objects(response: ApiResponse) -> list[dict[str, Any]]:
     if not isinstance(value, list):
         raise UnexpectedResponseError("The VeliraPay API answered without the list it was asked for.", response)
 
-    return [item for item in value if isinstance(item, dict)]
+    if not all(isinstance(item, dict) and item for item in value):
+        raise UnexpectedResponseError("The VeliraPay API must return a non-empty object for each list item.", response)
+
+    return value
 
 
-def amounts(params: Mapping[str, object], *keys: str) -> dict[str, object]:
-    """The params with the amounts under the given keys, or each amount of a list there, written as decimal strings."""
+def amounts(params: Mapping[str, object], **places: int) -> dict[str, object]:
+    """Write amounts as decimal strings with each field's limit on decimal places."""
     body = dict(params)
 
-    for key in keys:
+    for key, max_places in places.items():
         value = body.get(key)
 
         if isinstance(value, Sequence) and not isinstance(value, str | bytes | bytearray):
-            body[key] = [format_amount(item) for item in value]
+            body[key] = [format_amount(item, max_places) for item in value]
         elif key in body:
-            body[key] = format_amount(value)
+            body[key] = format_amount(value, max_places)
 
     return body
 

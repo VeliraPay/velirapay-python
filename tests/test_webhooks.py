@@ -493,12 +493,22 @@ class WebhookTest(unittest.TestCase):
         self.assertEqual(FeePayer.MERCHANT, event.charge.processing_fee_paid_by)
         self.assertIsNone(event.charge.processing_surcharge)
 
+    def test_a_sample_on_a_live_endpoint_keeps_its_mode_without_counting_as_live(self) -> None:
+        raw = '{"event":"charge.paid","test":true,"mode":"live","data":{"charge":{"code":"testab12cd34","status":"paid"}}}'
+
+        event = Webhook.construct_event(raw, Webhook.signature_header(raw, SECRET), SECRET)
+
+        self.assertEqual("live", event.mode)
+        self.assertTrue(event.test)
+        self.assertFalse(event.is_live_mode())
+
     def test_the_verification_challenge_is_recognised_and_answered(self) -> None:
         raw = '{"id":"0199f0c2-2b7a-7c0e-9d3a-5e8f1a2b3c4d","event":"webhook.verification","mode":"live","created_at":"2026-10-19T22:00:00.000000Z","data":{"challenge":"c4Lr9xT2mQ7vZ1"}}'
 
         event = Webhook.construct_event(raw, Webhook.signature_header(raw, SECRET), SECRET)
 
         self.assertTrue(event.is_verification())
+        self.assertTrue(event.is_live_mode())
         self.assertTrue(event.is_type(Webhook.VERIFICATION_EVENT))
         self.assertEqual("c4Lr9xT2mQ7vZ1", event.challenge())
         self.assertEqual('{"challenge":"c4Lr9xT2mQ7vZ1"}', event.challenge_response())

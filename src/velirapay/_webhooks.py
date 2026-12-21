@@ -207,8 +207,8 @@ class WebhookEvent(ApiResource):
         return self.type in types
 
     def is_live_mode(self) -> bool:
-        """Whether the event concerns real funds."""
-        return self.mode == Mode.LIVE
+        """Whether this delivery is in live mode and is not a sample."""
+        return self.mode == Mode.LIVE and not self.test
 
     def is_verification(self) -> bool:
         """Whether this is the challenge VeliraPay sends when an endpoint is added or moved, to be answered with challenge_response()."""

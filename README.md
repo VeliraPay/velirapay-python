@@ -83,7 +83,7 @@ Parameters are a dict under the names the API gives them, as the [API reference]
 
 Objects come back with typed attributes: `charge.checkout_url`, `charge.asset_amount`, `charge.customer.ip_address`. Amounts are always strings, such as `"49.90"`, never floats, so no precision is lost; `Decimal(charge.asset_amount)` does arithmetic with them. Times are `datetime` objects in UTC, and a day such as `invoice.due_at` is a `date`. `checkout_url` is typed `str | None` because the charges in webhooks leave it out; a charge the API answers with always has one, which the `assert` tells your type checker.
 
-Amounts you send are best given as strings or `Decimal`s too. A number is sent as a decimal string, a float rounded to 14 significant digits first, the precision the API reads a number with: `0.00005` goes out as `"0.00005"`, and `0.1 + 0.2` as `"0.3"`.
+Pass amounts as strings or `Decimal`s to keep their exact value. Strings go through unchanged. For a `Decimal`, the client drops trailing zeros beyond the field's limit, so a charge price of `Decimal("49.90") * Decimal("1.20")` goes out as `"59.88"`. Round any extra significant digits yourself before sending. The client rounds floats below `1e12` to 14 significant digits and writes them without exponents, so `0.00005` goes out as `"0.00005"` and `0.1 + 0.2` as `"0.3"`. From `1e12` it keeps the digits needed to represent the float.
 
 Each group of endpoints is an attribute of the client, such as `velirapay.charges`, and answers with an object such as a `Charge`. `get("field")` reads an attribute this version of the library does not know yet, and `to_dict()` gives the object as the API sent it, such as to store it.
 
@@ -665,7 +665,7 @@ Some things to know:
 - **Fulfil once.** A paid invoice sends both `charge.paid`, for the charge that paid it, and `invoice.paid`. Fulfil on one of them, not both. Before fulfilling on either, check `accepted_at` on the charge that paid, `event.charge` or the paid entry of `event.invoice.charges`. When it is set, you accepted a short or late payment as paid, perhaps only to refund it, so hold the order for a person to decide.
 - **Read the coin from each payload.** A charge's `asset` can change once, when it is quoted again in the coin the customer sent ([Short and late payments](#short-and-late-payments)), so take the coin and its amounts from the charge in each delivery rather than the one you created it with.
 - **Deliveries can arrive out of order.** When the order matters, fetch the current state with `velirapay.charges.retrieve(event.charge.id)` rather than trusting the payload.
-- **Test deliveries.** `webhook_endpoints.test()` and the dashboard's "Send test event" button send a sample `charge.paid` with `event.test` set to `True` and no `event_id`. Its charge is a made-up sample without many of a real one's fields, such as `transactions` and `customer`, and its `processing_fee_paid_by` reads as `"merchant"`.
+- **Test deliveries.** `webhook_endpoints.test()` and the dashboard's "Send test event" button send a sample `charge.paid` with `event.test` set to `True` and no `event_id`. On a live endpoint, `event.mode` stays `"live"` but `event.is_live_mode()` returns `False` for the sample. Its charge omits fields such as `transactions` and `customer`. The library defaults `processing_fee_paid_by` to `"merchant"`.
 
 `charge.payment_detected` arrives as soon as a transfer to a charge is seen, before it is confirmed: tell the customer, but do not fulfil. It and `charge.late_payment` carry that transfer as `event.transaction` (`txid`, `amount`, `confirmations`, `required_confirmations`, `credited`, `explorer_url`, `seen_at`); for every other event it is `None`.
 
@@ -983,14 +983,16 @@ A failed request raises an error carrying the API's message. They are all import
 | `RateLimitError` | Too many requests (429), including an invoice or a charge emailed again within 10 minutes, the hourly limit on emails to customers and the limit on new charges. `retry_after()` says how many seconds to wait. |
 | `ServerError` | VeliraPay had a problem (5xx), such as no exchange rate being available to create a charge with (503). |
 | `InvalidRequestError` | Any other 4xx, such as an ASCII `Idempotency-Key` longer than 255 bytes (400), or a redirect, which is not followed. |
-| `UnexpectedResponseError` | A successful answer this library cannot read, such as one that is not JSON. |
+| `UnexpectedResponseError` | A 2xx response the library cannot read. The write may have succeeded. If you retry it, reuse the error’s `idempotency_key` when present. |
 | `ApiConnectionError` | The API could not be reached, or its answer not read, after any retries. |
 | `SignatureVerificationError` | A webhook's signature is missing, does not match, or is too old. |
 | `InvalidArgumentError` | The library was given something it cannot use, such as an API key that does not start with `vp_live_` or `vp_test_`, or an amount that is not a number. It is a `ValueError` too. |
 
 Every error from an API answer is an `ApiError`, with `status`, `body` (the decoded response), `response`, `header(name)` and `retry_after()`.
 
-`ConflictError` and `ApiConnectionError` also have `idempotency_key`, the key the request was sent with, whether you gave it or the library made it up, so you can repeat the request under the same key; it is `None` when the request carried none, such as a read.
+`ConflictError`, `RateLimitError`, `ServerError`, `UnexpectedResponseError` and `ApiConnectionError` also have `idempotency_key`, including keys generated by the library. It is `None` when the request carried no key, such as a read.
+
+If a write times out and its retry hits a rate limit, the original write may have succeeded. Wait for `retry_after()` seconds when given, then retry the same request with that key.
 
 ```python
 from velirapay import ApiError, ValidationError

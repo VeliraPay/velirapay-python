@@ -27,7 +27,7 @@ class ChargeService(Service):
 
     def create(self, params: ChargeCreateParams, *, idempotency_key: str | None = None) -> Charge:
         """Charge a customer: create a charge with what you already know about them, and send them to its checkout_url."""
-        return Charge(self._request("POST", "/v1/charges", amounts(params, "amount"), idempotency_key))
+        return Charge(self._request("POST", "/v1/charges", amounts(params, amount=2), idempotency_key))
 
     def retrieve(self, id: str) -> Charge:
         """Retrieve a charge by its id."""
@@ -48,7 +48,7 @@ class ChargeService(Service):
     def record_refund(self, id: str, params: RefundParams, *, idempotency_key: str | None = None) -> Charge:
         """Record a refund you sent the customer from your own wallet. An underpaid charge or a late payment has to be accepted before it can be refunded, and neither the network surcharge nor a processing fee the customer paid ever can be: either raises a ValidationError on amount."""
         return Charge(
-            self._request("POST", path("/v1/charges/%s/refunds", id), amounts(params, "amount"), idempotency_key)
+            self._request("POST", path("/v1/charges/%s/refunds", id), amounts(params, amount=18), idempotency_key)
         )
 
     def refund_requests(self, id: str, params: PageParams | None = None) -> Page[RefundRequest]:
@@ -65,7 +65,7 @@ class ChargeService(Service):
         """Start a refund: set the amount aside and, without an address, email the customer a link to give one, which is the request's address_url either way. You then send it from your own wallet, and it is recorded once the chain shows it."""
         return RefundRequest(
             self._request(
-                "POST", path("/v1/charges/%s/refund-requests", id), amounts(params, "amount"), idempotency_key
+                "POST", path("/v1/charges/%s/refund-requests", id), amounts(params, amount=18), idempotency_key
             )
         )
 
@@ -129,7 +129,7 @@ class ChargeService(Service):
         )
 
     def send(self, id: str, *, idempotency_key: str | None = None) -> Charge:
-        """Email the customer the payment page of a pending charge."""
+        """Email a pending charge before its rate lock ends. Raises a ConflictError (409) if a payment is detected on this charge or any other quote for the same invoice, including partial payments and late transfers awaiting review."""
         return Charge(self._request("POST", path("/v1/charges/%s/send", id), None, idempotency_key))
 
     def accept(self, id: str, *, idempotency_key: str | None = None) -> Charge:
@@ -138,6 +138,6 @@ class ChargeService(Service):
 
     def simulate(self, id: str, params: SimulateParams | None = None, *, idempotency_key: str | None = None) -> Charge:
         """Pay a test-mode charge without coins, in full or by a chosen amount in the charge's coin, with no more decimal places than the coin has. On a charge that expired or was canceled, the payment arrives late, held for accept()."""
-        body = amounts(params, "amount") if params else None
+        body = amounts(params, amount=18) if params else None
 
         return Charge(self._request("POST", path("/v1/charges/%s/simulate", id), body, idempotency_key))

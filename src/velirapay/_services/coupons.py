@@ -17,7 +17,7 @@ class CouponService(Service):
 
     def create(self, params: CouponCreateParams, *, idempotency_key: str | None = None) -> Coupon:
         """Create a coupon taking either percent_off or amount_off; currency is required with amount_off or min_amount."""
-        body = amounts(params, "percent_off", "amount_off", "min_amount")
+        body = amounts(params, percent_off=2, amount_off=2, min_amount=2)
 
         return Coupon(self._request("POST", "/v1/coupons", body, idempotency_key))
 

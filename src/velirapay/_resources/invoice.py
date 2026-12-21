@@ -22,7 +22,7 @@ from .account import Address
 
 @dataclass(frozen=True, slots=True)
 class InvoiceCharge:
-    """A charge made to pay an invoice, one per coin the customer tried."""
+    """A charge made to pay an invoice."""
 
     id: str
     """The charge's id."""
@@ -144,7 +144,7 @@ class Invoice(ApiResource):
 
     @property
     def charges(self) -> list[InvoiceCharge]:
-        """The charges made to pay the invoice, one per coin the customer tried."""
+        """All charges made to pay the invoice. The same coin can appear more than once."""
         return [
             InvoiceCharge(
                 id=string(charge, "id", string(charge, "code")),
@@ -217,7 +217,7 @@ class Invoice(ApiResource):
         return nullable_string(self._attributes, "tax")
 
     def is_open(self) -> bool:
-        """Whether the invoice can still be paid; past its expires_at, only a payment already started can be finished."""
+        """Whether the invoice status is open. An expired invoice cannot start a new payment."""
         return self.status == InvoiceStatus.OPEN
 
     def is_paid(self) -> bool:

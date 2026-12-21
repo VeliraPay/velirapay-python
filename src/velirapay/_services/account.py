@@ -25,7 +25,7 @@ class AccountService(Service):
         self, params: PaymentSettingsUpdateParams, *, idempotency_key: str | None = None
     ) -> Account:
         """Change the default currency, the payment tolerances, the checkout language or invoice reminders. Needs payment_settings:write."""
-        body = amounts(params, "underpayment_tolerance", "overpayment_threshold")
+        body = amounts(params, underpayment_tolerance=2, overpayment_threshold=2)
 
         return _account(self._respond("PATCH", "/v1/payment-settings", body, idempotency_key))
 

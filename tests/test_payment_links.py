@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import unittest
 from datetime import UTC, datetime
+from decimal import Decimal
 
 from velirapay import Asset, CheckoutQuestion, FeePayer, PaymentLink, PricingType, QuestionType
 
@@ -53,14 +54,14 @@ class PaymentLinkTest(unittest.TestCase):
                 "title": "Tip jar",
                 "pricing_type": PricingType.OPEN,
                 "currency": "USD",
-                "suggested_amounts": [5, 10.5, "25.00"],
+                "suggested_amounts": [5, 10.5, "25.00", Decimal("35.500")],
                 "min_amount": 1.0,
                 "max_amount": 500,
             }
         )
 
         sent = body(self.http.last_request())
-        self.assertEqual(["5", "10.5", "25.00"], sent["suggested_amounts"])
+        self.assertEqual(["5", "10.5", "25.00", "35.50"], sent["suggested_amounts"])
         self.assertEqual("1", sent["min_amount"])
         self.assertEqual("500", sent["max_amount"])
 

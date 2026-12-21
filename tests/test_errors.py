@@ -148,6 +148,28 @@ class ErrorsTest(unittest.TestCase):
             with self.subTest(value):
                 self.assertIsNone(ApiResponse(429, {"Retry-After": value}).retry_after())
 
+    def test_a_truncated_201_keeps_the_generated_write_key(self) -> None:
+        self.http.queue(ApiResponse(201, body='{"data":'))
+
+        with self.assertRaises(UnexpectedResponseError) as caught:
+            client(self.http, max_retries=2).charges.create({"amount": "25.00", "currency": "USD", "asset": "BTC"})
+
+        self.assertEqual(1, len(self.http.requests))
+        self.assertEqual(self.http.requests[0].headers["Idempotency-Key"], caught.exception.idempotency_key)
+
+    def test_a_200_without_the_charge_keeps_the_given_write_key(self) -> None:
+        response = ApiResponse(200, body='{"data":null}')
+        self.http.queue(response, response)
+        api = client(self.http)
+
+        with self.assertRaises(UnexpectedResponseError) as write:
+            api.charges.cancel("k3v9x2m7q8wz", idempotency_key="cancel-1")
+        with self.assertRaises(UnexpectedResponseError) as read:
+            api.charges.retrieve("k3v9x2m7q8wz")
+
+        self.assertEqual("cancel-1", write.exception.idempotency_key)
+        self.assertIsNone(read.exception.idempotency_key)
+
     def test_a_successful_response_that_is_not_json_is_reported(self) -> None:
         self.http.queue(ApiResponse(200, {"Content-Type": "text/html"}, "<html>Maintenance</html>"))
 
@@ -160,11 +182,32 @@ class ErrorsTest(unittest.TestCase):
         with self.assertRaisesRegex(UnexpectedResponseError, "without the object"):
             client(self.http).charges.retrieve("k3v9x2m7q8wz")
 
+    def test_an_empty_object_cannot_stand_in_for_a_charge(self) -> None:
+        self.http.json({"data": {}})
+
+        with self.assertRaises(UnexpectedResponseError):
+            client(self.http).charges.retrieve("k3v9x2m7q8wz")
+
+    def test_an_empty_refund_request_on_a_later_page_is_reported(self) -> None:
+        self.http.json({"data": [{"id": "first"}], "meta": {"last_page": 2}}).json({"data": [{}]})
+        page = client(self.http).charges.refund_requests("k3v9x2m7q8wz")
+
+        with self.assertRaises(UnexpectedResponseError):
+            page.next_page()
+
     def test_a_successful_response_without_the_list_asked_for_is_reported(self) -> None:
         self.http.json({"data": {"id": "k3v9x2m7q8wz"}})
 
         with self.assertRaisesRegex(UnexpectedResponseError, "without the list"):
             client(self.http).charges.list()
+
+    def test_a_malformed_list_item_is_reported_instead_of_returning_a_partial_page(self) -> None:
+        self.http.json({"data": [{"id": "k3v9x2m7q8wz"}, None]})
+
+        with self.assertRaises(UnexpectedResponseError) as caught:
+            client(self.http).charges.list()
+
+        self.assertEqual(200, caught.exception.status)
 
     def test_an_unreachable_api_is_reported(self) -> None:
         failure = urllib.error.URLError(OSError(11001, "getaddrinfo failed"))
@@ -204,7 +247,9 @@ class ErrorsTest(unittest.TestCase):
         self.http.json({"message": "Too Many Attempts."}, 429, {"Retry-After": "42"})
 
         with self.assertRaises(RateLimitError) as caught:
-            client(self.http).charges.list()
+            client(self.http).charges.create(
+                {"amount": "10", "currency": "USD", "asset": "BTC"}, idempotency_key="order-1042"
+            )
 
         restored = pickle.loads(pickle.dumps(caught.exception))
 
@@ -212,6 +257,7 @@ class ErrorsTest(unittest.TestCase):
         self.assertEqual("Too Many Attempts.", str(restored))
         self.assertEqual(429, restored.status)
         self.assertEqual(42, restored.retry_after())
+        self.assertEqual("order-1042", restored.idempotency_key)
 
     def test_the_idempotency_key_of_a_conflict_or_a_connection_error_survives_pickling(self) -> None:
         response = ApiResponse(409, {"Idempotent-Replayed": "true"}, '{"message":"Already used."}')

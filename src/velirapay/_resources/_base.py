@@ -15,7 +15,10 @@ from .._errors import InvalidArgumentError
 E = TypeVar("E", bound=Enum)
 R = TypeVar("R", bound="ApiResource")
 
-_DAY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+_ISO_DATE = re.compile(
+    r"\d{4}-\d{2}-\d{2}(?:[T ](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}(?::?[0-5]\d)?)?)?",
+    re.ASCII | re.IGNORECASE,
+)
 # No count of anything has 19 digits, and int() refuses strings of more than 4,300.
 _DIGITS = re.compile(r"0*([0-9]{1,18})")
 
@@ -129,38 +132,25 @@ def nullable_number(data: Mapping[str, Any], key: str) -> float | None:
 
 
 def timestamp(data: Mapping[str, Any], key: str) -> datetime | None:
-    """Read a moment, in UTC when it says no offset; a bare date is taken as midnight UTC."""
+    """Read an ISO date or timestamp in UTC, taking a bare date as midnight UTC."""
     value = data.get(key)
 
-    if not isinstance(value, str) or value == "":
+    if not isinstance(value, str) or not _ISO_DATE.fullmatch(value):
         return None
 
     try:
-        if _DAY.fullmatch(value):
-            day = date.fromisoformat(value)
+        moment = datetime.fromisoformat(value.upper())
 
-            return datetime(day.year, day.month, day.day, tzinfo=UTC)
-
-        moment = datetime.fromisoformat(value)
-    except ValueError:
+        return moment.replace(tzinfo=UTC) if moment.tzinfo is None else moment.astimezone(UTC)
+    except (ValueError, OverflowError):
         return None
-
-    return moment if moment.tzinfo is not None else moment.replace(tzinfo=UTC)
 
 
 def calendar_day(data: Mapping[str, Any], key: str) -> date | None:
     """Read a day, such as a due date."""
-    value = data.get(key)
-
-    if isinstance(value, str) and _DAY.fullmatch(value):
-        try:
-            return date.fromisoformat(value)
-        except ValueError:
-            return None
-
     moment = timestamp(data, key)
 
-    return None if moment is None else moment.astimezone(UTC).date()
+    return None if moment is None else moment.date()
 
 
 def strings(data: Mapping[str, Any], key: str) -> list[str]:

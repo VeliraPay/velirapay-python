@@ -77,12 +77,17 @@ class Page(Generic[T]):
         return strings(self._meta, "currencies")
 
     def has_more(self) -> bool:
-        """Whether there are pages after this one."""
+        """Whether the API reports more pages."""
         return self.current_page < self.last_page
 
     def next_page(self) -> Page[T] | None:
-        """Fetch the next page, or None when this is the last."""
-        return self._fetch(self.current_page + 1) if self.has_more() else None
+        """Fetch the next page. None while has_more() is true means the API did not advance."""
+        if not self.has_more():
+            return None
+
+        following = self._fetch(self.current_page + 1)
+
+        return following if following.current_page > self.current_page else None
 
     def auto_paging_iterator(self) -> Iterator[T]:
         """Iterate over the objects on this page and every page after it, fetching each as it is reached."""
@@ -104,7 +109,7 @@ class Page(Generic[T]):
 
             following = page.next_page()
 
-            if following is None or following.current_page <= page.current_page:
+            if following is None:
                 return
 
             page = following

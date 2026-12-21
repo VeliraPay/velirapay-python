@@ -35,10 +35,12 @@ from ._enums import (
 )
 
 Amount: TypeAlias = str | int | float | Decimal
-"""An amount of money or of a coin, sent as a decimal string. Pass a str such as "49.90", or a Decimal, to keep every decimal.
+"""An amount of money or of a coin, sent as a decimal string. A str is sent unchanged.
 
-A float is rounded to 14 significant digits, the precision the API reads a number with, and written without an exponent:
-0.00005 is sent as "0.00005", and 0.1 + 0.2 as "0.3".
+A Decimal keeps its exact value. Only trailing zeros beyond the field's limit are dropped.
+
+Floats below 1e12 are rounded to 14 significant digits and written without an exponent.
+For larger amounts the client keeps enough digits to read back the same float.
 """
 
 Metadata: TypeAlias = Mapping[str, str | int | float | bool | None]

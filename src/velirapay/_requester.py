@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import http.client
 import json
 import math
@@ -98,6 +99,11 @@ class Requester:
                 attempt += 1
 
                 continue
+
+            # A custom transport may reuse a response across requests.
+            if response.idempotency_key != idempotency_key:
+                response = copy.copy(response)
+                response.idempotency_key = idempotency_key
 
             self._local.last_response = response
 
@@ -259,11 +265,12 @@ def _append_query(pairs: list[tuple[str, str]], key: str, value: object) -> None
         raise InvalidArgumentError(f"The query parameter {key} cannot be sent as a {type(value).__name__}.")
 
 
-def format_amount(value: object) -> object:
+def format_amount(value: object, max_places: int) -> object:
     """Write an amount given as a number as a decimal string without an exponent, leaving anything else as it is.
 
-    A float is rounded to 14 significant digits first, the precision the API reads a JSON number with, so 0.1 + 0.2 is
-    sent as "0.3" and 0.00005 as "0.00005" rather than as the "5e-05" the API refuses.
+    A Decimal may have more places than the API takes after multiplication. Drop only excess zeros, never round it.
+    Round smaller floats to 14 significant digits so 0.1 + 0.2 goes out as "0.3".
+    From 1e12 that would drop cents, so keep the digits needed to read the same float back.
     """
     if isinstance(value, bool):
         return value
@@ -272,13 +279,22 @@ def format_amount(value: object) -> object:
         if not math.isfinite(value):
             raise InvalidArgumentError(f"The amount {value} cannot be sent.")
 
+        if abs(value) >= 1e12:
+            return format(Decimal(repr(value)), "f").removesuffix(".0")
+
         return format(Decimal(format(value, ".14g")), "f")
 
     if isinstance(value, int):
         return str(value)
 
     if isinstance(value, Decimal):
-        return _format_decimal(value)
+        amount = _format_decimal(value)
+        whole, _, fraction = amount.partition(".")
+
+        if len(fraction) > max_places and not fraction[max_places:].strip("0"):
+            return f"{whole}.{fraction[:max_places]}"
+
+        return amount
 
     return value
 

@@ -44,7 +44,7 @@ class HttpRequest:
 class ApiResponse:
     """A response from the VeliraPay API."""
 
-    __slots__ = ("_decoded", "_parsed", "body", "headers", "status")
+    __slots__ = ("_decoded", "_parsed", "body", "headers", "idempotency_key", "status")
 
     status: int
     """The HTTP status."""
@@ -54,6 +54,9 @@ class ApiResponse:
 
     body: str
     """The raw body."""
+
+    idempotency_key: str | None
+    """The request key to reuse if the response cannot be read."""
 
     def __init__(
         self, status: int, headers: Mapping[str, str] | Iterable[tuple[str, str]] = (), body: str | bytes = ""
@@ -66,6 +69,7 @@ class ApiResponse:
             combined[key] = f"{combined[key]}, {value}" if key in combined else value
 
         self.status = status
+        self.idempotency_key = None
         self.headers = combined
         self.body = body.decode("utf-8", "replace") if isinstance(body, bytes) else body
         self._decoded: dict[str, Any] | None = None
@@ -105,6 +109,10 @@ class ApiResponse:
 
         try:
             at = email.utils.parsedate_to_datetime(value)
+
+            # The email parser ignores invalid weekdays.
+            if email.utils.format_datetime(at, usegmt=True) != value:
+                return None
         except (TypeError, ValueError):
             return None
 

@@ -46,4 +46,4 @@ class PaymentLinkService(Service):
 
 def _amounts(params: PaymentLinkCreateParams | PaymentLinkUpdateParams) -> dict[str, object]:
     """A payment link's params with its prices written as decimal strings."""
-    return amounts(params, "amount", "suggested_amounts", "min_amount", "max_amount")
+    return amounts(params, amount=2, suggested_amounts=2, min_amount=2, max_amount=2)

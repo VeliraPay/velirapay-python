@@ -82,6 +82,17 @@ class PaginationTest(unittest.TestCase):
         self.assertIsNone(page.next_page())
         self.assertEqual(1, len(self.http.requests))
 
+    def test_next_page_stops_when_the_api_repeats_its_highest_allowed_page(self) -> None:
+        response = list_response(
+            [fixture("legacy_charge")], current_page=1_000_000, last_page=1_000_001, per_page=1, total=1_000_001
+        )
+        self.http.json(response).json(response)
+        page = client(self.http).charges.list({"page": 1_000_000, "per_page": 1})
+
+        self.assertTrue(page.has_more())
+        self.assertIsNone(page.next_page())
+        self.assertEqual("1000001", query_of(self.http.last_request())["page"])
+
     def test_the_iterator_stops_on_a_page_that_does_not_move_forward(self) -> None:
         (
             self.http.json(list_response([fixture("legacy_charge")], current_page=1, last_page=3)).json(

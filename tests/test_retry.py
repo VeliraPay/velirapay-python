@@ -113,10 +113,12 @@ class RetryTest(unittest.TestCase):
 
         self.assertEqual(2, len(self.http.requests))
 
-        with self.assertRaises(ServerError):
+        with self.assertRaises(ServerError) as caught:
             self.transport().request("POST", "/v1/charges/k3v9x2m7q8wz/cancel")
 
         self.assertEqual(3, len(self.http.requests))
+        self.assertIsNotNone(caught.exception.idempotency_key)
+        self.assertEqual(self.http.requests[2].headers["Idempotency-Key"], caught.exception.idempotency_key)
 
     def test_a_long_retry_after_is_reported_rather_than_waited(self) -> None:
         self.http.json({"message": "Too Many Attempts."}, 429, {"Retry-After": "60"})
@@ -124,12 +126,25 @@ class RetryTest(unittest.TestCase):
         with self.assertRaises(RateLimitError) as caught:
             self.transport().request("GET", "/v1/charges")
 
+        self.assertIsNone(caught.exception.idempotency_key)
         self.assertEqual(60, caught.exception.retry_after())
         self.assertEqual(1, len(self.http.requests))
         self.assertEqual([], self.sleeps)
 
+    def test_a_rate_limit_after_a_gateway_timeout_keeps_the_original_write_key(self) -> None:
+        self.http.json({"message": "Gateway Timeout"}, 504).json(
+            {"message": "Too Many Attempts."}, 429, {"Retry-After": "60"}
+        )
+
+        with self.assertRaises(RateLimitError) as caught:
+            self.transport().request("POST", "/v1/charges", None, {"asset": "BTC"})
+
+        self.assertIsNotNone(caught.exception.idempotency_key)
+        self.assertEqual(self.http.requests[0].headers["Idempotency-Key"], caught.exception.idempotency_key)
+        self.assertEqual(60, caught.exception.retry_after())
+
     def test_any_retry_after_longer_than_the_longest_is_thrown_straight_away(self) -> None:
-        for status, error in ((409, ConflictError), (503, ServerError)):
+        for status, error in ((409, ConflictError), (503, ServerError), (504, ServerError)):
             with self.subTest(status):
                 self.setUp()
                 self.http.json({"message": "Try again later."}, status, {"Retry-After": "11"})
@@ -139,6 +154,8 @@ class RetryTest(unittest.TestCase):
 
                 self.assertIsInstance(caught.exception, error)
                 self.assertEqual(11, caught.exception.retry_after())
+                if isinstance(caught.exception, ServerError):
+                    self.assertEqual(self.http.requests[0].headers["Idempotency-Key"], caught.exception.idempotency_key)
                 self.assertEqual(1, len(self.http.requests))
                 self.assertEqual([], self.sleeps)
 
@@ -164,6 +181,16 @@ class RetryTest(unittest.TestCase):
         self.assertEqual(2, len(self.http.requests))
         self.assertEqual("order-1042", self.http.requests[1].headers["Idempotency-Key"])
         self.assertEqual([1.0], self.sleeps)
+
+    def test_a_conflict_with_an_invalid_retry_weekday_is_not_retried(self) -> None:
+        headers = {"Retry-After": "Foo, 01 Jan 2001 00:00:00 GMT"}
+        self.http.json({"message": "Conflict"}, 409, headers).json({"data": {}})
+
+        with self.assertRaises(ConflictError):
+            self.transport().request("POST", "/v1/charges", None, {"asset": "BTC"})
+
+        self.assertEqual(1, len(self.http.requests))
+        self.assertEqual([], self.sleeps)
 
     def test_a_conflict_without_a_retry_after_is_not_retried(self) -> None:
         self.http.json({"message": "This Idempotency-Key was already used for a different request."}, 409)

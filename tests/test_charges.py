@@ -428,6 +428,20 @@ class ChargeTest(unittest.TestCase):
 
         self.assertEqual({"amount": "0.0005"}, body(self.http.last_request()))
 
+    def test_decimal_prices_lose_only_excess_trailing_zeros(self) -> None:
+        for amount, sent in (
+            (Decimal("49.90") * Decimal("1.20"), "59.88"),
+            (Decimal("10.0000"), "10.00"),
+            (Decimal("49.999"), "49.999"),
+            ("49.9000", "49.9000"),
+        ):
+            with self.subTest(amount):
+                self.http.json({"data": fixture("legacy_charge")}, 201)
+
+                client(self.http).charges.create({"asset": "BTC", "amount": amount, "currency": "EUR"})
+
+                self.assertEqual(sent, body(self.http.last_request())["amount"])
+
     def test_text_is_sent_as_utf8_without_escapes(self) -> None:
         self.http.json({"data": fixture("legacy_charge")}, 201)
 
@@ -666,6 +680,7 @@ class ChargeTest(unittest.TestCase):
             (150.0, "150"),
             (2, "2"),
             (Decimal("0.00005"), "0.00005"),
+            (Decimal("0.12345678901234567800"), "0.123456789012345678"),
             ("0.0005", "0.0005"),
         ):
             with self.subTest(amount):
@@ -674,6 +689,20 @@ class ChargeTest(unittest.TestCase):
                 client(self.http).charges.record_refund("k3v9x2m7q8wz", {"amount": amount})
 
                 self.assertEqual({"amount": sent}, body(self.http.last_request()))
+
+    def test_large_prices_keep_the_cents_and_units_that_rounding_to_14_digits_would_lose(self) -> None:
+        for amount, sent in (
+            (1234567890123.45, "1234567890123.45"),
+            (99999999999999.9, "99999999999999.9"),
+            (123456789012345.0, "123456789012345"),
+            (123456789012345.67, "123456789012345.67"),
+        ):
+            with self.subTest(amount):
+                self.http.json({"data": fixture("legacy_charge")}, 201)
+
+                client(self.http).charges.create({"asset": "BTC", "amount": amount, "currency": "EUR"})
+
+                self.assertEqual(sent, body(self.http.last_request())["amount"])
 
     def test_a_simulated_payment_of_a_small_amount_is_sent_without_an_exponent(self) -> None:
         self.http.json({"data": fixture("legacy_charge")})
