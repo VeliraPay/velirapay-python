@@ -2,7 +2,7 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 0.2.18 - 2026-12-23
 
 - A webhook signing secret with spaces or a line break around it, as one read from a file or a mounted secret has, is used without them. Every genuine delivery was refused before, which after a rotation went unnoticed until the endpoint was switched off.
 - The `repr` of the `HttpRequest` a transport is given leaves out its headers and body, so an error tracker that records local variables no longer stores the API key or a customer's details with an ordinary API error.
