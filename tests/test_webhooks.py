@@ -467,6 +467,18 @@ class WebhookTest(unittest.TestCase):
 
         self.assertEqual("charge.paid", Webhook.construct_event(raw, [timestamp, signature], SECRET).type)
 
+    def test_a_secret_read_with_the_line_break_of_its_file_still_verifies_a_delivery(self) -> None:
+        raw = payload("legacy_webhook_charge")
+
+        for secret in (SECRET + "\n", SECRET + "\r\n", f" {SECRET} "):
+            with self.subTest(secret):
+                self.assertEqual(
+                    "charge.paid", Webhook.construct_event(raw, Webhook.signature_header(raw, SECRET), secret).type
+                )
+                self.assertEqual(
+                    Webhook.signature_header(raw, SECRET, 1790000000), Webhook.signature_header(raw, secret, 1790000000)
+                )
+
     def test_an_empty_secret_is_a_configuration_error(self) -> None:
         raw = payload("legacy_webhook_charge")
 

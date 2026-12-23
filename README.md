@@ -124,7 +124,7 @@ coins.currencies  # ["USD", "EUR", "GBP", "CAD", "AUD", "CHF", "TRY"], the curre
 
 Without `currency`, prices are in your account's default currency. The list is not paged.
 
-No charge, payment link or invoice asks for less than the lowest price of its currency, about half a dollar: 0.50 in USD, EUR, GBP and CHF, 0.70 in CAD, 0.80 in AUD and 25.00 in TRY. A few coins start higher: USDT and USDC on Ethereum at 10 of the token, because paying one out costs enough in gas that a smaller payment would leave you with little. A coin's minimum is in the coin, so `minimum_price` moves a little with the market: leave some room. `charges.create()` raises a `ValidationError` on `amount` below the lowest price, and on `asset` below a coin's minimum.
+No charge, payment link or invoice asks for less than the lowest price of its currency, about half a dollar: 0.50 in USD, EUR, GBP and CHF, 0.70 in CAD, 0.80 in AUD and 25.00 in TRY. A few coins start higher: USDT and USDC on Ethereum start where the gas of paying one out stays within the limit on network costs, at today's gas price and never above 10 of the token. A coin's minimum is in the coin, so `minimum_price` moves a little with the market: leave some room. `charges.create()` raises a `ValidationError` on `amount` below the lowest price, and on `asset` below a coin's minimum.
 
 A coin with a `network_surcharge`, such as USDT on Tron, asks the customer for that much more than the price, to pay for passing the payment on, so tell them before they choose it. VeliraPay keeps it: it is not part of your payout, and no refund can include it. A charge in such a coin counts it in `asset_amount` and gives it again as `charge.network_surcharge`. A processing fee the customer pays is counted in `asset_amount` the same way, given again as `charge.processing_surcharge` ([Charges](#charges)), and no refund can include it either.
 
@@ -930,7 +930,7 @@ following = page.next_page()  # None on the last page
 page.meta                     # everything the API sent with the list, its position included
 ```
 
-`iterator()` walks every page, fetching each one as it is reached:
+`iterator()` walks every page, fetching each one as it is reached. When objects leave the list meanwhile, as when you archive the active payment links it gives you, those after them move onto a page already read and are passed over, so collect the list before changing what it filters by:
 
 ```python
 for charge in velirapay.charges.iterator({"status": "paid"}):

@@ -234,7 +234,7 @@ class Account(ApiResource):
         return strings(self._meta, "accepted_assets")
 
     def is_pro(self) -> bool:
-        """Whether the account is on Pro, which keeps no fee."""
+        """Whether the account is on Pro, which keeps a lower fee, in fee_percent."""
         return self.plan == PlanName.PRO
 
     def is_organization(self) -> bool:

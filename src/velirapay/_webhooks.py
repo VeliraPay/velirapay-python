@@ -244,5 +244,5 @@ def _raw(payload: object) -> bytes:
 
 
 def _sign(body: bytes, secret: str, timestamp: str) -> str:
-    """The HMAC-SHA256, in hex, of "{timestamp}.{body}" under the secret."""
-    return hmac.new(secret.encode("utf-8"), f"{timestamp}.".encode("ascii") + body, hashlib.sha256).hexdigest()
+    """The HMAC-SHA256, in hex, of "{timestamp}.{body}" under the secret, less the line break of a file it was read from."""
+    return hmac.new(secret.strip().encode("utf-8"), f"{timestamp}.".encode("ascii") + body, hashlib.sha256).hexdigest()

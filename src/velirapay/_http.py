@@ -10,7 +10,7 @@ import ssl
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, TypeAlias, cast
 
@@ -31,11 +31,11 @@ class HttpRequest:
     url: str
     """The full address, with its query string."""
 
-    headers: Mapping[str, str]
-    """The headers to send."""
+    headers: Mapping[str, str] = field(repr=False)
+    """The headers to send, left out of the repr since they carry the API key."""
 
-    body: bytes | None
-    """The JSON body, or None for a request without one."""
+    body: bytes | None = field(repr=False)
+    """The JSON body, or None for a request without one, left out of the repr since it can carry a customer's details."""
 
     timeout: float
     """How many seconds the attempt may wait for the API: to connect, and each time it waits for more of the answer."""

@@ -2,6 +2,12 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- A webhook signing secret with spaces or a line break around it, as one read from a file or a mounted secret has, is used without them. Every genuine delivery was refused before, which after a rotation went unnoticed until the endpoint was switched off.
+- The `repr` of the `HttpRequest` a transport is given leaves out its headers and body, so an error tracker that records local variables no longer stores the API key or a customer's details with an ordinary API error.
+- The README gives today's minimum for USDT and USDC on Ethereum, which follows the price of gas and is never above 10 of the token, and says that `iterator()` passes over objects when others leave the list it walks meanwhile. `Account.is_pro()` says that Pro keeps a lower fee rather than none.
+
 ## 0.2.17 - 2026-12-21
 
 - Added `idempotency_key` on `RateLimitError` and `ServerError`, as `ConflictError` and `ApiConnectionError` already had, and on `UnexpectedResponseError`, since a 2xx answer the library could not read may stand for a write that was carried out. A write that timed out and whose retry was refused for its rate, failed on VeliraPay's side or could not be read can be repeated safely with that key, after `retry_after()` seconds when given.

@@ -229,6 +229,18 @@ class ClientTest(unittest.TestCase):
             self.http.last_request().url,
         )
 
+    def test_a_request_shows_neither_the_key_nor_the_body_in_its_repr(self) -> None:
+        self.http.json({"data": fixture("legacy_charge")})
+        client(self.http).charges.create(
+            {"amount": "49.90", "currency": "EUR", "asset": "BTC", "customer": {"email": "jane@example.com"}}
+        )
+        request = self.http.last_request()
+
+        self.assertIn("Bearer ", request.headers["Authorization"])
+        self.assertNotIn("Bearer", repr(request))
+        self.assertNotIn("jane@example.com", repr(request))
+        self.assertIn("/v1/charges", repr(request))
+
     def test_the_last_response_belongs_to_the_thread_that_made_it(self) -> None:
         self.http.json({"data": fixture("legacy_charge")})
         velirapay = client(self.http)
