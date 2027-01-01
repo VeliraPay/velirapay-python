@@ -2,7 +2,7 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 0.2.19 - 2027-01-01
 
 - What the library read can be passed back as a parameter: a link's `custom_fields`, a charge's answers, an address such as `charge.customer.address`, and the account's `checkout`, `invoices` and `business`. It raised an `InvalidArgumentError` before, and their parameter types now take them.
 - An id that holds a slash is refused before anything is sent. The API reads an escaped slash as a plain one, so `charges.cancel("{charge}/refund-requests/{id}")` canceled the charge's refund request instead of a charge.
