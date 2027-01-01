@@ -104,12 +104,23 @@ class ClientTest(unittest.TestCase):
 
             self.assertIn('starts with "vp_live_" or "vp_test_"', str(caught.exception))
 
-    def test_a_key_with_a_space_or_a_line_break_is_rejected_without_repeating_it(self) -> None:
-        for api_key in ("vp_test_secret\n", "vp_test_sec ret", "vp_test_secrét"):
+    def test_a_key_read_with_whitespace_around_it_is_sent_without_it(self) -> None:
+        for api_key in ("vp_live_secret\n", " vp_live_secret\r\n"):
+            with self.subTest(api_key):
+                self.http.json(fixture("legacy_account"))
+                velirapay = client(self.http, api_key)
+
+                velirapay.account.retrieve()
+
+                self.assertEqual("Bearer vp_live_secret", self.http.last_request().headers["Authorization"])
+                self.assertIs(Mode.LIVE, velirapay.mode())
+
+    def test_a_key_with_a_space_or_a_line_break_inside_it_is_rejected_without_repeating_it(self) -> None:
+        for api_key in ("vp_test_sec\nret", "vp_test_sec ret", "vp_test_secrét"):
             with self.subTest(api_key), self.assertRaises(InvalidArgumentError) as caught:
                 VeliraPayClient(api_key)
 
-            self.assertNotIn("secret", str(caught.exception))
+            self.assertNotIn("sec", str(caught.exception))
 
     def test_impossible_options_are_rejected(self) -> None:
         options: list[dict[str, Any]] = [

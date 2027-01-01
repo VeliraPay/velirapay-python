@@ -248,9 +248,9 @@ class RefundRequestTest(unittest.TestCase):
     def test_both_ids_are_escaped_into_the_path(self) -> None:
         self.http.json({"data": fixture("refund_request")})
 
-        client(self.http).charges.retrieve_refund_request("k3v9/x2m7", "../r8k2")
+        client(self.http).charges.retrieve_refund_request("k3v9 x2m7", "r8k2?")
 
-        self.assertEqual("/v1/charges/k3v9%2Fx2m7/refund-requests/..%2Fr8k2", path_of(self.http.last_request()))
+        self.assertEqual("/v1/charges/k3v9%20x2m7/refund-requests/r8k2%3F", path_of(self.http.last_request()))
 
     def test_an_empty_refund_request_id_is_refused_before_a_request_is_sent(self) -> None:
         with self.assertRaises(InvalidArgumentError) as caught:

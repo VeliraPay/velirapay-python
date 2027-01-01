@@ -114,6 +114,10 @@ class MemberService(Service):
     def update(self, id: str, params: MemberUpdateParams, *, idempotency_key: str | None = None) -> Member:
         """Give a member another role: "admin", "finance", "support" or "viewer". An owner is never changed this way.
 
+        Taking the admin role away also gives every webhook endpoint of the account, in live and test mode, a new signing
+        secret. The old one keeps signing for a day, and the owners and admins are emailed which endpoints got one, so give
+        each receiver its new secret within that day.
+
         A retry under the same idempotency key, such as one after a lost answer, is answered with a ConflictError whose
         was_replayed() is true, since the API never keeps this answer: the earlier request changed the role, so read the
         member again with list() rather than repeating the change.
@@ -122,6 +126,10 @@ class MemberService(Service):
 
     def remove(self, id: str, *, idempotency_key: str | None = None) -> None:
         """Remove a member, which also revokes the API keys that act for them, switches off the webhook endpoints they set up and withdraws the invitations they sent. An owner is never removed this way.
+
+        Removing an admin also gives every other webhook endpoint of the account, in live and test mode, a new signing
+        secret. The old one keeps signing for a day, and the owners and admins are emailed which endpoints got one, so give
+        each receiver its new secret within that day.
 
         A retry under the same idempotency key, such as one after a lost answer, is answered with a ConflictError whose
         was_replayed() is true, since the API never keeps this answer: the earlier request removed the member, so this

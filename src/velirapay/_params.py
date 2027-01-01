@@ -2,6 +2,7 @@
 
 They are plain dicts: a key left out is not sent, and a key set to None is sent as null, which clears a field.
 Enum members, such as Asset.BTC or Currency.EUR, can be passed wherever their values can, and so can plain strings.
+What the library read, such as a link's custom_fields or a charge's customer.address, can be passed back as it is.
 """
 
 from __future__ import annotations
@@ -33,6 +34,9 @@ from ._enums import (
     QuestionType,
     WebhookDeliveryStatus,
 )
+from ._resources.account import AccountBusiness, AccountCheckout, AccountInvoices, Address
+from ._resources.charge import CustomFieldAnswer
+from ._resources.payment_link import CheckoutQuestion
 
 Amount: TypeAlias = str | int | float | Decimal
 """An amount of money or of a coin, sent as a decimal string. A str is sent unchanged.
@@ -65,7 +69,7 @@ class CustomerParams(TypedDict, total=False):
     business_name: str | None
     tax_id: str | None
     """A tax or VAT number; a European VAT number is kept in capitals with no separators, such as "DE123456789"."""
-    address: AddressParams | None
+    address: AddressParams | Address | None
     """The customer's billing address; country is required whenever another key is given."""
     ip_address: str | None
     user_agent: str | None
@@ -94,7 +98,7 @@ class ChargeCreateParams(TypedDict, total=False):
     coupon: str | None
     description: str | None
     metadata: Metadata | None
-    custom_fields: Sequence[CustomFieldParams] | None
+    custom_fields: Sequence[CustomFieldParams | CustomFieldAnswer] | None
     success_url: str | None
     cancel_url: str | None
     success_message: str | None
@@ -174,7 +178,7 @@ class InvoiceCreateParams(TypedDict, total=False):
     customer_email: str | None
     customer_business_name: str | None
     customer_tax_id: str | None
-    customer_address: AddressParams | None
+    customer_address: AddressParams | Address | None
     collect_billing_details: bool
     currency: Required[Currency | str]
     amount: Amount
@@ -233,7 +237,7 @@ class _PaymentLinkOptions(TypedDict, total=False):
     require_email: bool
     collect_billing_details: bool
     success_message: str | None
-    custom_fields: Sequence[CheckoutQuestionParams]
+    custom_fields: Sequence[CheckoutQuestionParams | CheckoutQuestion]
     expires_at: Moment | None
     max_payments: int | None
     processing_fee_paid_by: FeePayer | str | None
@@ -442,7 +446,7 @@ class AccountBusinessParams(TypedDict, total=False):
     legal_name: str | None
     registration_number: str | None
     tax_id: str | None
-    address: AddressParams
+    address: AddressParams | Address
     industry: Industry | str | None
     product_description: str | None
     monthly_volume: MonthlyVolume | str | None
@@ -460,9 +464,9 @@ class AccountUpdateParams(TypedDict, total=False):
     terms_url: str | None
     refund_policy_url: str | None
     brand_color: str | None
-    checkout: AccountCheckoutParams
-    invoices: AccountInvoicesParams
-    business: AccountBusinessParams
+    checkout: AccountCheckoutParams | AccountCheckout
+    invoices: AccountInvoicesParams | AccountInvoices
+    business: AccountBusinessParams | AccountBusiness
 
 
 class PaymentSettingsUpdateParams(TypedDict, total=False):

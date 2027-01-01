@@ -132,8 +132,9 @@ def path(template: str, *ids: str) -> str:
         if identifier.strip() == "":
             raise InvalidArgumentError(f"The id in {shown} cannot be empty.")
 
-        # A server, or a proxy before it, reads these as the current and parent path, and the request would go elsewhere.
-        if identifier in (".", ".."):
+        # A server, or a proxy before it, reads "." and ".." as steps along the path, and the API an escaped slash as a
+        # plain one: either would reach another endpoint.
+        if identifier in (".", "..") or "/" in identifier:
             raise InvalidArgumentError(f'The id in {shown} cannot be "{identifier}".')
 
         escaped.append(urllib.parse.quote(identifier, safe=""))

@@ -117,6 +117,8 @@ class VeliraPayClient:
                 "A VeliraPay API key is required. Create one in the dashboard under Developers > API keys."
             )
 
+        # A key read from a file or a mounted secret usually ends with a line break.
+        api_key = api_key.strip()
         mode = next((candidate for candidate in Mode if api_key.startswith(f"vp_{candidate.value}_")), None)
 
         if mode is None:

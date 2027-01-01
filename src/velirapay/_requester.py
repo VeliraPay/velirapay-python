@@ -14,12 +14,14 @@ import urllib.error
 import urllib.parse
 import uuid
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import fields, is_dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from enum import Enum
 
 from ._errors import ApiConnectionError, ApiError, InvalidArgumentError
 from ._http import ApiResponse, HttpRequest, Transport
+from ._resources._base import ApiResource
 
 _RETRYABLE_STATUSES = frozenset({429, 502, 503, 504, 520, 521, 522, 523, 524})
 """The statuses worth another attempt for any request, Cloudflare's 520 to 524 for an origin it got no answer from included."""
@@ -227,6 +229,13 @@ def _json_value(value: object) -> object:
 
     if isinstance(value, Sequence) and not isinstance(value, str | bytes | bytearray):
         return list(value)
+
+    # What an answer was read into, such as a link's questions or an address, goes back under the API's own names.
+    if isinstance(value, ApiResource):
+        return value.to_dict()
+
+    if is_dataclass(value) and not isinstance(value, type):
+        return {field.name: getattr(value, field.name) for field in fields(value)}
 
     raise TypeError(f"Object of type {type(value).__name__} is not JSON serializable")
 

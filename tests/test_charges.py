@@ -557,9 +557,38 @@ class ChargeTest(unittest.TestCase):
     def test_ids_are_escaped_into_paths(self) -> None:
         self.http.json({"data": fixture("legacy_charge")})
 
-        client(self.http).charges.retrieve("../account")
+        client(self.http).charges.retrieve("k3v 9x?#\\")
 
-        self.assertEqual("/v1/charges/..%2Faccount", path_of(self.http.last_request()))
+        self.assertEqual("/v1/charges/k3v%209x%3F%23%5C", path_of(self.http.last_request()))
+
+    def test_an_id_holding_a_slash_is_refused_since_it_would_reach_another_endpoint(self) -> None:
+        for identifier in ("k3v9x2m7q8wz/refund-requests/r8k2m4q7xw3e", "../account", "k3v9x2m7q8wz/"):
+            with self.subTest(identifier), self.assertRaises(InvalidArgumentError) as caught:
+                client(self.http).charges.cancel(identifier)
+
+            self.assertEqual(f'The id in /v1/charges/{{id}}/cancel cannot be "{identifier}".', str(caught.exception))
+
+        self.assertEqual([], self.http.requests)
+
+    def test_the_address_and_answers_of_one_charge_are_sent_with_another(self) -> None:
+        address = {"line1": "1 High Street", "city": "London", "postal_code": "N1 9GU", "country": "GB"}
+        answers = [{"label": "Order number", "value": "1042", "type": "text"}]
+        charge = Charge({**fixture("legacy_charge"), "customer": {"address": address}, "custom_fields": answers})
+        self.http.json({"data": fixture("legacy_charge")}, 201)
+
+        client(self.http).charges.create(
+            {
+                "asset": "BTC",
+                "amount": "150.00",
+                "currency": "EUR",
+                "customer": {"address": charge.customer.address},
+                "custom_fields": charge.custom_fields,
+            }
+        )
+
+        sent = body(self.http.last_request())
+        self.assertEqual({"address": address}, sent["customer"])
+        self.assertEqual(answers, sent["custom_fields"])
 
     def test_an_empty_id_is_refused_before_a_request_is_sent(self) -> None:
         with self.assertRaises(InvalidArgumentError) as caught:

@@ -115,6 +115,42 @@ class PaymentLinkTest(unittest.TestCase):
             body(self.http.last_request()),
         )
 
+    def test_the_questions_read_from_a_link_are_sent_back_beside_a_new_one(self) -> None:
+        questions = [
+            {
+                "label": "Size",
+                "type": "select",
+                "required": True,
+                "placeholder": None,
+                "help": "See the size guide.",
+                "options": ["S", "M"],
+                "min": None,
+                "max": None,
+                "pattern": None,
+                "pattern_hint": None,
+            },
+            {
+                "label": "Order number",
+                "type": "text",
+                "required": False,
+                "placeholder": "AB-1042",
+                "help": None,
+                "options": None,
+                "min": "4",
+                "max": "12",
+                "pattern": "[A-Z]{2}-[0-9]+",
+                "pattern_hint": "Two letters, a dash and digits.",
+            },
+        ]
+        self.http.json({"data": {**fixture("payment_link"), "custom_fields": questions}})
+        self.http.json({"data": fixture("payment_link")})
+        velirapay = client(self.http)
+
+        link = velirapay.payment_links.retrieve("p4n8r2t6y1ua")
+        velirapay.payment_links.update(link.id, {"custom_fields": [*link.custom_fields, {"label": "Gift note"}]})
+
+        self.assertEqual({"custom_fields": [*questions, {"label": "Gift note"}]}, body(self.http.last_request()))
+
     def test_a_question_saved_before_types_reads_as_short_text(self) -> None:
         self.http.json(
             {"data": {**fixture("payment_link"), "custom_fields": [{"label": "Message", "required": False}]}}

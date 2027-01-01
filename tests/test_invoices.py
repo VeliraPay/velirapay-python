@@ -286,6 +286,22 @@ class InvoiceTest(unittest.TestCase):
         self.assertEqual("US", address.country)
         self.assertTrue(invoice.collect_billing_details)
 
+    def test_the_address_read_from_one_invoice_is_sent_with_another(self) -> None:
+        address = {"line1": "1 High Street", "city": "London", "postal_code": "N1 9GU", "country": "GB"}
+        invoice = Invoice({**fixture("legacy_invoice"), "customer_address": address})
+        self.http.json({"data": fixture("legacy_invoice")}, 201)
+
+        client(self.http).invoices.create(
+            {
+                "customer_name": "Ada",
+                "currency": "EUR",
+                "amount": "10.00",
+                "customer_address": invoice.customer_address,
+            }
+        )
+
+        self.assertEqual(address, body(self.http.last_request())["customer_address"])
+
     def test_an_invoice_without_billing_details_reads_them_as_none_and_off(self) -> None:
         attributes = fixture("legacy_invoice")
         for key in ("customer_business_name", "customer_tax_id", "customer_address", "collect_billing_details"):

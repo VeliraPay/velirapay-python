@@ -61,9 +61,9 @@ class WebhookEndpointService(Service):
         """Replace the endpoint's signing secret. The answer carries the new one, shown this once; the old one keeps signing for a day, until previous_secret_expires_at.
 
         A ConflictError whose was_replayed() is true means an earlier request with the same idempotency key rotated the
-        secret, and the new one is lost with its answer; the secret your receiver has keeps signing for a day. Rotate again
-        only when the new secret can go into the receiver straight away: only one earlier secret is kept, so a second
-        rotation stops the receiver's secret from signing at once.
+        secret, and the new one is lost with its answer: rotate again, with a new key, to get one you can read. The secret
+        your receiver has keeps signing until its own day is over, counted from the lost rotation, so put the new one into
+        the receiver within that time; previous_secret_expires_at then says when the lost one stops.
         """
         return _endpoint(self._respond("POST", path("/v1/webhook-endpoints/%s/secret", id), None, idempotency_key))
 

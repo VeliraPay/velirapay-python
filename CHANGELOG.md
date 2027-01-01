@@ -2,6 +2,14 @@
 
 All notable changes to this library are documented here. It follows [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- What the library read can be passed back as a parameter: a link's `custom_fields`, a charge's answers, an address such as `charge.customer.address`, and the account's `checkout`, `invoices` and `business`. It raised an `InvalidArgumentError` before, and their parameter types now take them.
+- An id that holds a slash is refused before anything is sent. The API reads an escaped slash as a plain one, so `charges.cancel("{charge}/refund-requests/{id}")` canceled the charge's refund request instead of a charge.
+- An API key with spaces or a line break around it, as one read from a file or a mounted secret has, is used without them. The client refused it before.
+- The README and docstrings say that rotating a webhook secret again after a lost answer is safe: the secret your receiver holds keeps signing until its own day is over, counted from the lost rotation. They said it stopped at once.
+- The README and docstrings say that taking an admin's role away, or removing an admin, gives the account's webhook endpoints a new signing secret, in live and test mode, the old one signing for a day: give each receiver its new secret within that day.
+
 ## 0.2.18 - 2026-12-23
 
 - A webhook signing secret with spaces or a line break around it, as one read from a file or a mounted secret has, is used without them. Every genuine delivery was refused before, which after a rotation went unnoticed until the endpoint was switched off.

@@ -6,6 +6,7 @@ import unittest
 from datetime import UTC, date, datetime, timedelta, timezone
 
 from velirapay import (
+    Account,
     AccountCheckout,
     AccountInvoices,
     BusinessType,
@@ -229,6 +230,38 @@ class AccountTest(unittest.TestCase):
         self.assertEqual("/v1/payment-settings", path_of(self.http.last_request()))
         self.assertEqual({"underpayment_tolerance": "2"}, body(self.http.last_request()))
         self.assertEqual("live", settings.mode)
+
+    def test_settings_read_from_the_account_are_sent_back_as_they_were_read(self) -> None:
+        attributes = fixture("legacy_account")["data"]
+        checkout = {
+            "appearance": "dark",
+            "coin_order": ["LTC", "BTC"],
+            "default_coin": None,
+            "success_url": "https://shop.example/thanks",
+            "cancel_url": None,
+            "success_message": "Thank you",
+            "hide_powered_by": False,
+            "processing_fee_paid_by": "customer",
+        }
+        invoices = {"number_prefix": "ACME-", "footer": None, "show_business_details": True}
+        business = {"legal_name": "Acme Ltd", "address": {"line1": "1 High Street", "country": "GB"}}
+        account = Account({**attributes, "checkout": checkout, "invoices": invoices, "business": business})
+        assert account.checkout is not None and account.invoices is not None
+        self.http.json(fixture("legacy_account")).json(fixture("legacy_account"))
+
+        client(self.http).account.update(
+            {"checkout": account.checkout, "invoices": account.invoices, "business": account.business}
+        )
+
+        self.assertEqual(
+            {"checkout": checkout, "invoices": invoices, "business": business}, body(self.http.last_request())
+        )
+
+        client(self.http).account.update({"business": {"legal_name": "New Ltd", "address": account.business.address}})
+
+        self.assertEqual(
+            {"business": {"legal_name": "New Ltd", "address": business["address"]}}, body(self.http.last_request())
+        )
 
     def test_the_payment_tolerances_are_sent_as_decimal_strings(self) -> None:
         self.http.json({"data": fixture("legacy_account")["data"]})
